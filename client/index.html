@@ -1,0 +1,102 @@
+<!doctype html>
+<!-- Web client of the project (C19, EV charging stations). It is not part of Compose:
+       python3 -m http.server 8081 --bind 127.0.0.1 --directory client
+     and open http://localhost:8081 (the only origin the server allows).
+     Another nginx address:  localStorage.setItem("api", "http://localhost:18080")  in the console. -->
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Зарядні станції — клієнт</title>
+    <style>
+        :root { --line: #d0d7de; --muted: #57606a; --bad: #b42318; --good: #116329; }
+        body { font: 15px/1.45 system-ui, sans-serif; max-width: 68rem; margin: 1.2rem auto; padding: 0 1rem; color: #1f2328; }
+        h1 { font-size: 1.35rem; margin: 0 0 .2rem; }
+        h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+        section { border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; margin: .8rem 0; }
+        table { border-collapse: collapse; width: 100%; font-size: 14px; }
+        th, td { border-bottom: 1px solid var(--line); padding: .3rem .45rem; text-align: left; vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; }
+        input, select, button { font: inherit; padding: .25rem .5rem; }
+        input[type=number] { width: 5.5rem; }
+        button { cursor: pointer; }
+        .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+        .muted { color: var(--muted); }
+        .problem { color: var(--bad); white-space: pre-wrap; }
+        .ok { color: var(--good); }
+        #log { background: #f6f8fa; padding: .6rem; max-height: 14rem; overflow: auto; font: 13px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+        #feed li { margin: .15rem 0; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+        @media (max-width: 52rem) { .grid { grid-template-columns: 1fr; } }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <h1>Зарядні станції електромобілів</h1>
+    <div class="muted">Клієнт проєкту курсу «Обмін даними у Web-застосунках», тема C19. API: <code id="api"></code></div>
+
+    <section id="login-box">
+        <h2>Вхід</h2>
+        <form id="login-form" class="row">
+            <input name="login" placeholder="логін" value="driver1" autocomplete="username" required>
+            <input name="password" type="password" placeholder="пароль" autocomplete="current-password" required>
+            <button>Увійти</button>
+            <span class="muted">демо: driver1 / driver1-pass, driver2 / driver2-pass, operator / operator-pass</span>
+        </form>
+    </section>
+
+    <section id="user-box" hidden>
+        <div class="row">
+            <strong id="who"></strong>
+            <span class="muted" id="channel">канал сповіщень: —</span>
+            <button id="logout">Вийти</button>
+        </div>
+    </section>
+
+    <div id="app" hidden>
+        <section>
+            <h2>Станції й нова сесія (головна операція)</h2>
+            <table id="stations"><thead><tr><th>Станція</th><th>Адреса</th><th>Вільна потужність</th><th>Навантаження наживо</th><th>Вільні пости</th><th>Ціна, кВт·год</th></tr></thead><tbody></tbody></table>
+            <form id="session-form" class="row" style="margin-top:.6rem">
+                <label>Станція <select name="station"></select></label>
+                <label>Пост <select name="connector"><option value="">будь-який вільний</option></select></label>
+                <label>Потужність, кВт <input name="kw" type="number" min="1" max="350" value="30" required></label>
+                <button>Почати сесію</button>
+            </form>
+            <div id="session-result"></div>
+        </section>
+
+        <section>
+            <h2>Мої сесії <button id="refresh">Оновити</button> <span class="muted" id="pages"></span></h2>
+            <table id="sessions"><thead><tr><th>Сесія</th><th>Пост</th><th>кВт</th><th>Стан</th><th>Ціль, %</th><th>Енергія, кВт·год</th><th>Вартість</th><th>Дії</th></tr></thead><tbody></tbody></table>
+        </section>
+
+        <div class="grid">
+            <section>
+                <h2>Сповіщення</h2>
+                <ul id="feed"></ul>
+            </section>
+            <section>
+                <h2>Перевірки доступу</h2>
+                <form id="foreign-form" class="row">
+                    <input name="id" placeholder="ідентифікатор чужої сесії" size="30" required>
+                    <button>Відкрити сесію</button>
+                </form>
+                <form id="staff-form" class="row" style="margin-top:.5rem">
+                    <input name="connector" value="c-service-demo" size="16" required>
+                    <select name="state"><option value="service">на обслуговування</option><option value="available">повернути в роботу</option></select>
+                    <button>Функція персоналу</button>
+                </form>
+                <div id="access-result"></div>
+            </section>
+        </div>
+    </div>
+
+    <section>
+        <h2>Журнал клієнта</h2>
+        <div id="log"></div>
+    </section>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
