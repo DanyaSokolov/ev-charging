@@ -1,0 +1,40 @@
+[project]
+name = "ev-charging-backend"
+version = "2.0.0"
+description = "EV charging stations (C19): one backend for the Web and DPC course parts"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.149.0",
+    "uvicorn[standard]>=0.54.0",
+    "psycopg[binary,pool]>=3.3.6",
+    "aiokafka>=0.14.0",
+    "httpx>=0.28.1",
+    "tzdata>=2026.1",
+    # DPC: the same Ray version runs in api (the client), ray-head and ray-worker: one image, one lock
+    "ray[default]==2.59.0",
+    "py-spy>=0.4.2",
+    # DPC lab 4: the independent reference reads Parquet without Spark
+    "pyarrow>=26",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.17.1", "pytest>=8.0", "datamodel-code-generator>=0.30"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["app/models/generated.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # Ukrainian text in strings and comments
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,9 @@
+# npx @redocly/cli lint openapi.yaml
+# Two warnings stay on purpose: the PATCH example `forbidden` must NOT match the schema -
+# the course check sends it and expects 422.
+extends:
+  - recommended
+rules:
+  no-server-example.com: off      # the stand runs on localhost
+  operation-4xx-response: off     # /health and /ready have no client errors
+  operation-2xx-response: off     # GET /v1/ws answers 101 Switching Protocols

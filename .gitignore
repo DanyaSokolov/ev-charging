@@ -1,0 +1,26 @@
+# Local configuration and access tokens
+.env
+.env.*
+!.env.example
+tokens*.txt
+
+# Generated datasets, simulator state, run folders of the load tool
+data/
+runs/
+state.jsonl
+
+# Local environments and dependencies
+.venv/
+venv/
+node_modules/
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Runtime logs and operating-system metadata
+logs/
+*.log
+.DS_Store

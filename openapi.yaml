@@ -1,0 +1,2800 @@
+# ONE contract of the joint project "Зарядні станції електромобілів" (card C19), OpenAPI 3.1:
+# the Web part (nginx, port 8080) and the DPC part (service api, port 8000; tags platform-*).
+# The DTOs of both parts are generated from it: sh tools/gen_models.sh -> backend/app/models/generated.py.
+#   - x-course marks what a route means for the teacher's check. Web: main, list, object, cancel,
+#     update, long-operation (the staff action is described in checks.yaml: its path has the
+#     id of a connector, not of a session). DPC: receiver, request-state, resource-state.
+#   - Request examples the check sends: main operation `normal`, `scarce` (x-capacity: 1),
+#     `missing`; update `normal`, `forbidden`. The values exist in migrations/900_seed.sql.
+#   - Check: npx @redocly/cli lint openapi.yaml
+openapi: 3.1.0
+info:
+  title: Зарядні станції електромобілів
+  version: 1.0.0
+  summary: API спільного проєкту курсів «Обмін даними у Web-застосунках» і «Технології розподілених систем та паралельних обчислень», тема C19
+  description: |
+    Web-частина: водій починає сесію заряджання на посту станції (головна операція), запускає
+    й зупиняє заряджання; оператор станції виводить пости на обслуговування та керує тарифом.
+    DPC-частина (теги `platform-*`, окремий сервер і службовий токен): черга стартів сесій і
+    виділення потужності станції, паралельний розрахунок, звіт Spark, потокова панель,
+    координація балансувальника. Web не резервує потужність: його обробник подій передає
+    команду старту сесії в DPC (`POST /v1/session-starts`).
+
+    Правила контракту:
+    - помилки — Problem Details (RFC 9457, `application/problem+json`);
+    - ідентифікатори — рядки;
+    - потужність — цілі кіловати; енергія — десятковий рядок кВт·год із трьома знаками;
+    - гроші — ціле число копійок і валюта;
+    - час — RFC 3339 зі зміщенням; інтервали — `[початок, кінець)`;
+    - клієнт має ігнорувати невідомі поля відповідей.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: nginx перед app-a та app-b
+security:
+  - bearerAuth: []
+
+tags:
+  - name: service
+    description: Службові маршрути
+  - name: auth
+    description: Вхід, вихід, поточний користувач
+  - name: stations
+    description: Станції, пости, тариф
+  - name: sessions
+    description: Сесії заряджання
+  - name: operations
+    description: Довгі операції
+  - name: notifications
+    description: Стрічка сповіщень і канал WebSocket
+
+  - name: platform-queue
+    description: 'DPC ЛР1, ЛР3: черга запитів старту сесії, ресурс станції, приймач ефектів'
+  - name: platform-compute
+    description: 'DPC ЛР2: паралельний чисельний розрахунок'
+  - name: platform-report
+    description: 'DPC ЛР4: пакетний звіт Spark і еталон'
+  - name: platform-stream
+    description: 'DPC ЛР5: панель потокового розрахунку'
+  - name: platform-coordination
+    description: 'DPC ЛР6: роль балансувальника, перевірка покоління, історія'
+paths:
+  /health:
+    get:
+      tags: [service]
+      operationId: getHealth
+      summary: Перевірка живучості процесу, без звернення до бази
+      security: []
+      responses:
+        "200":
+          description: Процес відповідає
+          headers:
+            X-Request-ID:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, instance]
+                properties:
+                  status:
+                    type: string
+                  instance:
+                    type: string
+                  version:
+                    type: string
+              examples:
+                ok:
+                  value: {status: ok, instance: app-a, version: "2"}
+  /ready:
+    get:
+      tags: [service]
+      operationId: getReady
+      summary: Готовність приймати запити (база доступна, процес не завершується)
+      security: []
+      responses:
+        "200":
+          description: Готовий
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  instance:
+                    type: string
+              examples:
+                ready:
+                  value: {status: ready, instance: app-a}
+        "503":
+          description: Екземпляр завершує роботу або база недоступна
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+              examples:
+                draining:
+                  value: {status: draining}
+
+  /v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Вхід; повертає непрозорий токен
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            examples:
+              driver:
+                summary: Водій
+                value: {login: driver1, password: driver1-pass}
+              driver2:
+                summary: Другий водій
+                value: {login: driver2, password: driver2-pass}
+              staff:
+                summary: Оператор станції
+                value: {login: operator, password: operator-pass}
+      responses:
+        "200":
+          description: Вхід виконано
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_at]
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    const: Bearer
+                  expires_at:
+                    type: string
+                    format: date-time
+              examples:
+                ok:
+                  value:
+                    access_token: 3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                    token_type: Bearer
+                    expires_at: "2026-09-28T11:00:00+00:00"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Вихід; знищує запис сесії на сервері та закриває її з'єднання WebSocket (1008)
+      responses:
+        "204":
+          description: Вихід виконано
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Поточна особа й роль
+      responses:
+        "200":
+          description: Поточний користувач
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, role]
+                properties:
+                  id:
+                    type: string
+                  login:
+                    type: string
+                  name:
+                    type: string
+                  role:
+                    type: string
+                    enum: [user, staff]
+                  session_expires_at:
+                    type: string
+                    format: date-time
+              examples:
+                driver:
+                  value:
+                    id: u-driver1
+                    login: driver1
+                    name: Олена Коваль
+                    role: user
+                    session_expires_at: "2026-09-28T11:00:00+00:00"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/stations:
+    get:
+      tags: [stations]
+      operationId: listStations
+      summary: Станції, вільна потужність і тариф
+      responses:
+        "200":
+          description: Усі станції
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Station"
+              examples:
+                stations:
+                  value:
+                    items:
+                      - id: st-peak
+                        address: Харків, вул. Сумська, 25
+                        tz: Europe/Kyiv
+                        limit_kw: 150
+                        allocated_kw: 90
+                        free_kw: 60
+                        connectors: 10
+                        connectors_available: 7
+                        price: {amount_minor: 950, currency: UAH, per: kWh}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/stations/{id}/connectors:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [stations]
+      operationId: listConnectors
+      summary: Пости станції та їхній стан
+      responses:
+        "200":
+          description: Пости станції
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Connector"
+              examples:
+                connectors:
+                  value:
+                    items:
+                      - {id: c-one, station_id: st-one, max_kw: 50, status: available}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/sessions:
+    get:
+      tags: [sessions]
+      operationId: listSessions
+      summary: Мої сесії, від найновіших
+      description: Порядок — за парою (created_at, id) за спаданням. Курсор непрозорий.
+      x-course: list
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Сторінка списку
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+                  next_cursor:
+                    type: [string, "null"]
+                    description: "null — це остання сторінка"
+              examples:
+                page:
+                  value:
+                    items:
+                      - id: 687cab3c-ec9b-4ce6-8dbf-94141795dba0
+                        connector_id: c-demo-001
+                        station_id: st-demo
+                        kw: 11
+                        target_percent:
+                        energy_kwh: "0.000"
+                        cost:
+                        status: held
+                        version: 1
+                        created_at: "2026-09-28T10:00:00+00:00"
+                        expires_at: "2026-09-28T10:15:00+00:00"
+                        started_at:
+                        finished_at:
+                    next_cursor: eyJ0IjoiMjAyNi0wOS0yOFQxMDowMDowMCswMDowMCIsImlkIjoiYiJ9
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    post:
+      tags: [sessions]
+      operationId: createSession
+      summary: Почати сесію — зайняти пост (головна операція)
+      description: |
+        Пост займається в одній транзакції із записом сесії. Вказують або конкретний пост
+        (`connector_id`), або станцію (`station_id`) — тоді сервер сам обирає вільний пост
+        достатньої потужності. Власник сесії — користувач, що виконує запит.
+        До `expires_at` треба під'єднатися (запустити заряджання), інакше сесія спливає.
+        Потужність станції тут не резервується: її виділяє DPC-частина під час запуску
+        заряджання (`POST /v1/sessions/{id}/starts`).
+      x-course: main
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionCreate"
+            examples:
+              normal:
+                summary: Велика станція, вільних постів і потужності достатньо
+                value:
+                  station_id: st-demo
+                  kw: 11
+              scarce:
+                summary: Єдиний пост станції st-one — для досліду гонки
+                value:
+                  connector_id: c-one
+                  kw: 22
+                x-capacity: 1
+              missing:
+                summary: Такого поста немає — 404
+                value:
+                  connector_id: no-such-connector
+                  kw: 22
+      responses:
+        "201":
+          description: Сесію створено
+          headers:
+            Location:
+              description: "/v1/sessions/{id}"
+              schema:
+                type: string
+            ETag:
+              $ref: "#/components/headers/ETag"
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                created:
+                  $ref: "#/components/examples/SessionHeld"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/sessions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [sessions]
+      operationId: getSession
+      summary: Одна сесія (чужа — 404, як і відсутня)
+      x-course: object
+      responses:
+        "200":
+          description: Сесія
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                finished:
+                  $ref: "#/components/examples/SessionFinished"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [sessions]
+      operationId: updateSession
+      summary: Змінити цільовий заряд (If-Match). Поля власника, стану й версії — 422
+      x-course: update
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionUpdate"
+            examples:
+              normal:
+                summary: Дозволена зміна
+                value:
+                  target_percent: 80
+              forbidden:
+                summary: Спроба змінити стан — 422
+                value:
+                  status: charging
+      responses:
+        "200":
+          description: Змінено
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                updated:
+                  $ref: "#/components/examples/SessionHeld"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /v1/sessions/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [sessions]
+      operationId: stopSession
+      summary: Зупинити сесію (held → cancelled, charging → finished); повтор повертає той самий стан
+      description: |
+        Звільняє пост і потужність рівно один раз. Для сесії, що заряджалась, фіксує енергію
+        та вартість: за єдиною ціною або, якщо увімкнено прапорець `tod_tariff`, за тарифом
+        за годинами доби з поділом на частини на межах тарифу.
+      x-course: cancel
+      responses:
+        "200":
+          description: Поточний стан після зупинки
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              examples:
+                finished:
+                  $ref: "#/components/examples/SessionFinished"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/sessions/{id}/starts:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [sessions]
+      operationId: startCharging
+      summary: Команда почати заряджання (довга операція — DPC виділяє потужність, потім контролер станції)
+      description: |
+        Відповідь 202 лише приймає команду. Обробник подій надсилає в DPC старт сесії
+        (`POST /v1/session-starts`, ключ ефекту — ідентифікатор сесії); якщо потужність виділено,
+        викликає контролер станції з `Idempotency-Key`, що дорівнює ідентифікатору операції.
+        Відмова на будь-якому кроці остаточна: сесія стає `cancelled`, пост і потужність вільні.
+      x-course: long-operation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              normal:
+                value: {}
+      responses:
+        "202":
+          description: Операцію прийнято
+          headers:
+            Location:
+              description: "/v1/operations/{op}"
+              schema:
+                type: string
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operation"
+              examples:
+                accepted:
+                  value:
+                    id: 4a64e341-bc91-4d76-8b30-f9ef9516b708
+                    kind: charging.start
+                    session_id: 687cab3c-ec9b-4ce6-8dbf-94141795dba0
+                    status: pending
+                    version: 1
+                    result:
+                    created_at: "2026-09-28T10:00:05+00:00"
+                    updated_at: "2026-09-28T10:00:05+00:00"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/connectors/{id}/service:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [stations]
+      operationId: serviceConnector
+      summary: Вивести вільний пост на обслуговування або повернути його (лише роль staff)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectorService"
+            examples:
+              takeOut:
+                summary: Вивести на обслуговування
+                value: {state: service}
+              giveBack:
+                summary: Повернути в роботу
+                value: {state: available}
+      responses:
+        "200":
+          description: Стан поста
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connector"
+              examples:
+                service:
+                  value: {id: c-service-demo, station_id: st-night, max_kw: 50, status: service}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+
+  /v1/operations/{op}:
+    get:
+      tags: [operations]
+      operationId: getOperation
+      summary: Стан довгої операції, доступний лише власнику
+      parameters:
+        - name: op
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Стан операції; Retry-After є, поки операція не завершена
+          headers:
+            Retry-After:
+              $ref: "#/components/headers/RetryAfter"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Operation"
+              examples:
+                succeeded:
+                  value:
+                    id: 4a64e341-bc91-4d76-8b30-f9ef9516b708
+                    kind: charging.start
+                    session_id: 687cab3c-ec9b-4ce6-8dbf-94141795dba0
+                    status: succeeded
+                    version: 3
+                    result: {effect_id: sta-8ca2bd6059, session_status: charging}
+                    created_at: "2026-09-28T10:00:05+00:00"
+                    updated_at: "2026-09-28T10:00:09+00:00"
+                failed:
+                  value:
+                    id: 79ec90cd-395c-43c4-a597-343cd3753f20
+                    kind: charging.start
+                    session_id: 0d0f6f0c-6f0c-4f0e-9f67-0a4f1b3b8a11
+                    status: failed
+                    version: 3
+                    result: {reason: пост не відповідає}
+                    created_at: "2026-09-28T10:00:05+00:00"
+                    updated_at: "2026-09-28T10:00:08+00:00"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/me/notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: Стрічка сповіщень після позиції
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Повернути сповіщення з позицією, більшою за цю
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Сповіщення з позиціями, що зростають
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Notification"
+              examples:
+                feed:
+                  value:
+                    items:
+                      - id: b36e6a88-5a1c-4e0b-8a0f-2d1c6f0e7a11
+                        position: 1
+                        kind: charging.started
+                        payload:
+                          text: Заряджання почалося
+                          session_id: 687cab3c-ec9b-4ce6-8dbf-94141795dba0
+                          connector_id: c-demo-001
+                          operation_id: 4a64e341-bc91-4d76-8b30-f9ef9516b708
+                        created_at: "2026-09-28T10:00:09+00:00"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/me/notifications/head:
+    get:
+      tags: [notifications]
+      operationId: getNotificationsHead
+      summary: Поточна найбільша позиція стрічки
+      responses:
+        "200":
+          description: Позиція (0 — стрічка порожня)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [position]
+                properties:
+                  position:
+                    type: integer
+              examples:
+                head:
+                  value: {position: 10}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/ws-tickets:
+    post:
+      tags: [notifications]
+      operationId: createWsTicket
+      summary: Одноразовий квиток для WebSocket зі строком дії 30 с
+      responses:
+        "201":
+          description: Квиток
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, expires_at]
+                properties:
+                  ticket:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+              examples:
+                ticket:
+                  value:
+                    ticket: lbOYNoTqcnE8DX4XSjyYE63YQyw9ziLj
+                    expires_at: "2026-09-28T10:00:30+00:00"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /v1/ws:
+    get:
+      tags: [notifications]
+      operationId: openNotificationChannel
+      summary: Канал сповіщень WebSocket через шлюз
+      description: |
+        Квиток передається в `?ticket=`; `Origin` — лише походження клієнта. Якщо перевірка не
+        пройшла, рукостискання завершується відповіддю 403. Кадри сервера (JSON, текстові):
+
+        - `{"type": "hello", "gateway": "gateway-a"}` — одразу після встановлення з'єднання;
+        - `{"type": "notification", "id", "position", "kind", "payload", "created_at"}` —
+          сповіщення; те саме, що елемент стрічки `GET /v1/me/notifications`.
+
+        Коди закриття: 1008 — вихід із сесії або строк входу минув; 1012 — шлюз завершує
+        роботу (перепідключіться); 1013 — переповнено буфер повільного клієнта.
+      security: []
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "101":
+          description: З'єднання встановлено (WebSocket)
+        "403":
+          description: Квиток недійсний, використаний чи прострочений або Origin не дозволено
+
+  /metrics:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - service
+      operationId: getMetrics
+      summary: Перцентилі затримки, запити в обробці, довжина черги, кількість відмов
+      security: []
+      responses:
+        "200":
+          description: Метрики
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformMetrics"
+  /metrics/prom:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - service
+      operationId: getMetricsPrometheus
+      summary: Ті самі метрики в текстовому форматі Prometheus
+      security: []
+      responses:
+        "200":
+          description: Метрики
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /v1/session-starts:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    post:
+      tags:
+        - platform-queue
+      operationId: createSessionStart
+      summary: Прийняти запит на старт сесії заряджання в обмежену чергу
+      x-course: receiver
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Повтор із тим самим ключем і тілом повертає той самий ідентифікатор; з іншим тілом — 409
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionStart"
+            examples:
+              normal:
+                value:
+                  session_id: "s-{uuid}"
+                  station_id: st-highway
+                  kw: 11
+      responses:
+        "202":
+          description: Прийнято в чергу (або повтор уже прийнятого запиту)
+          headers:
+            Location:
+              schema:
+                type: string
+            Idempotent-Replayed:
+              description: "`true`, якщо це повтор уже прийнятого запиту"
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionStartAccepted"
+        "400":
+          $ref: "#/components/responses/PlatformBadRequest"
+        "401":
+          $ref: "#/components/responses/PlatformUnauthorized"
+        "409":
+          $ref: "#/components/responses/PlatformConflict"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ShuttingDown"
+      security:
+        - serviceToken: []
+  /v1/session-starts/{id}:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-queue
+      operationId: getSessionStart
+      summary: Стан запиту; перше читання кінцевого стану фіксує позначку видачі
+      x-course: request-state
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Стан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestState"
+        "401":
+          $ref: "#/components/responses/PlatformUnauthorized"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/station-power/{station_id}:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-queue
+      operationId: getStationPower
+      summary: Ресурс — виділена потужність станції
+      description: >-
+        Інваріант — allocated_kw дорівнює сумі kw прийнятих і ще не звільнених стартів сесій
+        і не більша за limit_kw.
+      x-course: resource-state
+      parameters:
+        - name: station_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: st-highway
+      responses:
+        "200":
+          description: Стан ресурсу
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StationPower"
+        "401":
+          $ref: "#/components/responses/PlatformUnauthorized"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/effects/session-start:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    post:
+      tags:
+        - platform-queue
+      operationId: receiveSessionStartEffect
+      summary: Приймач ефекту «старт сесії» (його викликає задача Ray); ключ ефекту — session_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionStart"
+      responses:
+        "200":
+          description: Рішення; duplicate = true означає повторну доставку й збережене рішення
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EffectDecision"
+        "401":
+          $ref: "#/components/responses/PlatformUnauthorized"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+      security:
+        - serviceToken: []
+  /v1/compute:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    post:
+      tags:
+        - platform-compute
+      operationId: startCompute
+      summary: Інтеграл P(t) = P_max / (1 + t / tau) на [a, b] — енергія сесії, кВт·год
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComputeRequest"
+            examples:
+              normal:
+                value:
+                  a: 0
+                  b: 1
+                  n: 5000000
+                  workers: 4
+      responses:
+        "200":
+          description: Розрахунок завершено (синхронний режим)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "202":
+          description: Розрахунок прийнято (async = true)
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "400":
+          $ref: "#/components/responses/PlatformBadRequest"
+        "401":
+          $ref: "#/components/responses/PlatformUnauthorized"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+      security:
+        - serviceToken: []
+  /v1/compute/{id}:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - platform-compute
+      operationId: getCompute
+      summary: Стан і результат розрахунку
+      responses:
+        "200":
+          description: Стан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+    delete:
+      tags:
+        - platform-compute
+      operationId: cancelCompute
+      summary: Скасування розрахунку; частини перевіряють сигнал між порціями
+      responses:
+        "202":
+          description: Скасування прийнято
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComputeJob"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/histogram:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-compute
+      operationId: getHistogram
+      summary: Паралельна гістограма енергії сесій, кВт·год
+      parameters:
+        - name: sessions
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20000000
+            default: 200000
+        - name: workers
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 8
+            default: 1
+        - name: bin_kwh
+          in: query
+          schema:
+            type: number
+            exclusiveMinimum: 0
+            default: 10
+        - name: seed
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 19
+      responses:
+        "200":
+          description: Гістограма (поле histogram — інтервал кВт·год → кількість сесій)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Histogram"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+      security:
+        - serviceToken: []
+  /v1/reports/main/refresh:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    post:
+      tags:
+        - platform-report
+      operationId: refreshReport
+      summary: Запустити звіт Spark «енергія й виручка за станціями й годинами»
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRefresh"
+      responses:
+        "202":
+          description: Звіт запущено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportStarted"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+        "409":
+          $ref: "#/components/responses/PlatformConflict"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+        "503":
+          $ref: "#/components/responses/PlatformUnavailable"
+      security:
+        - serviceToken: []
+  /v1/reports/main:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-report
+      operationId: getReport
+      summary: Стан задачі (job.state) й опублікований звіт (rows)
+      parameters:
+        - $ref: "#/components/parameters/Dataset"
+        - $ref: "#/components/parameters/RowLimit"
+      responses:
+        "200":
+          description: Звіт
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+      security:
+        - serviceToken: []
+  /v1/reports/main/reference:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-report
+      operationId: getReportReference
+      summary: Незалежний еталон звіту (Apache Arrow, без Spark)
+      parameters:
+        - $ref: "#/components/parameters/Dataset"
+        - $ref: "#/components/parameters/RowLimit"
+      responses:
+        "200":
+          description: Еталон (rows)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportReference"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/reports/main/compare:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-report
+      operationId: compareReport
+      summary: Порівняння опублікованого звіту з еталоном за ключами (station_id, hour)
+      parameters:
+        - $ref: "#/components/parameters/Dataset"
+      responses:
+        "200":
+          description: Результат порівняння (поле equal)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportComparison"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/reports/main/runs/{run}:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-report
+      operationId: getReportRun
+      summary: Свідчення одного запуску — параметри, метрики стадій, фізичний план, порівняння з еталоном
+      parameters:
+        - name: run
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9-]{1,60}$"
+        - $ref: "#/components/parameters/Dataset"
+      responses:
+        "200":
+          description: Запуск
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportRun"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/panel:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-stream
+      operationId: getPanel
+      summary: Фіналізовані вікна потокової задачі — середня сумарна потужність станції, вікно 5 хв, крок 1 хв
+      responses:
+        "200":
+          description: Вікна
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Panel"
+      security:
+        - serviceToken: []
+  /v1/panel/batch:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-stream
+      operationId: getPanelBatch
+      summary: Ті самі вікна, пакетний розрахунок за подіями теми Kafka
+      parameters:
+        - name: watermark_minutes
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1440
+        - name: dedup
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Вікна
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PanelBatch"
+        "503":
+          $ref: "#/components/responses/PlatformUnavailable"
+      security:
+        - serviceToken: []
+  /v1/coordinator:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-coordination
+      operationId: getCoordinator
+      summary: Власник ролі «балансувальник потужності» й покоління (create_revision ключа в etcd)
+      responses:
+        "200":
+          description: Власник
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coordinator"
+      security:
+        - serviceToken: []
+  /v1/coordinator/generations:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    post:
+      tags:
+        - platform-coordination
+      operationId: registerGeneration
+      summary: Новий власник реєструє своє покоління на ресурсі
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerationRegistration"
+      responses:
+        "200":
+          description: Зареєстровано
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationRegistered"
+        "409":
+          $ref: "#/components/responses/PlatformConflict"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+      security:
+        - serviceToken: []
+  /v1/posts/{station_id}:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-coordination
+      operationId: getPosts
+      summary: Ліміти потужності постів станції; інваріант — сума лімітів не більша за ліміт станції
+      parameters:
+        - name: station_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: st-balance
+      responses:
+        "200":
+          description: Пости
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Posts"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+      security:
+        - serviceToken: []
+  /v1/posts/{station_id}/{post_id}/limit:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    put:
+      tags:
+        - platform-coordination
+      operationId: writePostLimit
+      summary: Захищений запис — ліміт потужності поста; ресурс перевіряє покоління в транзакції запису
+      parameters:
+        - name: station_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: post_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LimitWrite"
+      responses:
+        "200":
+          description: Запис прийнято
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LimitWritten"
+        "403":
+          $ref: "#/components/responses/PlatformForbidden"
+        "404":
+          $ref: "#/components/responses/PlatformNotFound"
+        "409":
+          $ref: "#/components/responses/PlatformConflict"
+        "422":
+          $ref: "#/components/responses/PlatformUnprocessable"
+      security:
+        - serviceToken: []
+  /v1/history:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-coordination
+      operationId: getHistory
+      summary: Історія операцій ресурсу (реєстрації поколінь і записи, прийняті й відхилені)
+      parameters:
+        - $ref: "#/components/parameters/StationQuery"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5000
+            default: 200
+      responses:
+        "200":
+          description: Історія
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/History"
+      security:
+        - serviceToken: []
+  /v1/history/check:
+    servers:
+      - url: http://localhost:8000
+        description: api (частина DPC)
+    get:
+      tags:
+        - platform-coordination
+      operationId: checkHistory
+      summary: Перевірка історії — інваріант і відсутність прийнятих записів старого покоління після реєстрації нового
+      parameters:
+        - $ref: "#/components/parameters/StationQuery"
+      responses:
+        "200":
+          description: Результат перевірки (поле ok)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryCheck"
+      security:
+        - serviceToken: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Непрозорий токен із `POST /v1/auth/login`
+
+    serviceToken:
+      type: http
+      scheme: bearer
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Непрозорий курсор з `next_cursor` попередньої сторінки; пошкоджений — 400
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Ключ ідемпотентності (без нього — 400). Повтор із тим самим ключем і тілом повертає
+        збережену відповідь; з іншим тілом — 422; поки перший запит ще обробляється — 409.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: "ETag поточної версії; без заголовка — 428, застаріла версія — 412"
+      schema:
+        type: string
+
+    Dataset:
+      name: dataset
+      in: query
+      schema:
+        type: string
+        default: small
+    StationQuery:
+      name: station_id
+      in: query
+      schema:
+        type: string
+        default: st-balance
+    RowLimit:
+      name: limit
+      in: query
+      description: Скільки рядків звіту повернути (0 — лише стан і кількість)
+      schema:
+        type: integer
+        minimum: 0
+        default: 100000
+  headers:
+    RetryAfter:
+      description: Через скільки секунд повторити
+      schema:
+        type: integer
+        minimum: 0
+    RequestId:
+      description: Ідентифікатор запиту для журналу (є в кожній відповіді)
+      schema:
+        type: string
+    ETag:
+      description: Версія об'єкта в лапках, наприклад `"3"`
+      schema:
+        type: string
+    IdempotencyReplayed:
+      description: "`true`, якщо відповідь відтворено за збереженим ключем"
+      schema:
+        type: string
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          description: Перелік неправильних полів (для 400 і 422)
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Money:
+      type: object
+      required: [amount_minor, currency]
+      properties:
+        amount_minor:
+          type: integer
+          description: Сума в мінімальних одиницях (копійках)
+        currency:
+          type: string
+          examples: [UAH]
+    LoginRequest:
+      type: object
+      required: [login, password]
+      additionalProperties: false
+      properties:
+        login:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+    ConnectorService:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum: [service, available]
+          default: service
+    Station:
+      type: object
+      required: [id, address, tz, limit_kw, allocated_kw, free_kw, price]
+      properties:
+        id:
+          type: string
+        address:
+          type: string
+        tz:
+          type: string
+          description: Назва часової зони станції (IANA)
+        limit_kw:
+          type: integer
+        allocated_kw:
+          type: integer
+          description: Потужність, виділена DPC-частиною активним сесіям
+        free_kw:
+          type: integer
+        load_kw:
+          type: [number, "null"]
+          description: |
+            Фактичне навантаження станції, кВт — середнє останнього остаточного вікна потокової
+            панелі DPC (телеметрія постів); `null`, доки панель не має вікон цієї станції
+        connectors:
+          type: integer
+        connectors_available:
+          type: integer
+        price:
+          allOf:
+            - $ref: "#/components/schemas/Money"
+            - type: object
+              properties:
+                per:
+                  type: string
+                  const: kWh
+    Connector:
+      type: object
+      required: [id, station_id, max_kw, status]
+      properties:
+        id:
+          type: string
+        station_id:
+          type: string
+        max_kw:
+          type: integer
+        status:
+          type: string
+          enum: [available, occupied, service]
+    Session:
+      type: object
+      required: [id, connector_id, station_id, kw, energy_kwh, status, version, created_at, expires_at]
+      properties:
+        id:
+          type: string
+        connector_id:
+          type: string
+        station_id:
+          type: string
+        kw:
+          type: integer
+          description: Потужність сесії, кВт (станція виділяє її під час запуску заряджання)
+        target_percent:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 100
+        energy_kwh:
+          type: string
+          description: Енергія, кВт·год; десятковий рядок із трьома знаками
+          examples: ["15.000"]
+        cost:
+          oneOf:
+            - $ref: "#/components/schemas/Money"
+            - type: "null"
+        status:
+          type: string
+          enum: [held, charging, finished, expired, cancelled]
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          description: До цього моменту треба запустити заряджання
+        started_at:
+          type: [string, "null"]
+          format: date-time
+        finished_at:
+          type: [string, "null"]
+          format: date-time
+    SessionCreate:
+      type: object
+      required: [kw]
+      additionalProperties: false
+      description: Потрібне рівно одне з полів `connector_id` і `station_id`
+      properties:
+        connector_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        station_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        kw:
+          type: integer
+          minimum: 1
+          maximum: 350
+    SessionUpdate:
+      type: object
+      required: [target_percent]
+      additionalProperties: false
+      properties:
+        target_percent:
+          type: integer
+          minimum: 1
+          maximum: 100
+    Operation:
+      type: object
+      required: [id, status, version]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        session_id:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, succeeded, failed]
+        version:
+          type: integer
+        result:
+          type: [object, "null"]
+          description: Для succeeded — `effect_id`; для failed — `reason` і крок відмови `stage` (power | controller)
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Notification:
+      type: object
+      required: [id, position, kind, payload, created_at]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+          description: Позиція в стрічці користувача; зростає без пропусків
+        kind:
+          type: string
+          enum: [charging.started, charging.rejected, session.finished]
+        payload:
+          type: object
+        created_at:
+          type: string
+          format: date-time
+    SessionStart:
+      type: object
+      required: [session_id, station_id, kw]
+      properties:
+        session_id:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,80}$"
+          description: Ключ предметного ефекту «старт сесії»; він же ідентифікатор запиту
+        station_id:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kw:
+          type: integer
+          minimum: 1
+          maximum: 400
+          description: Потужність, яку запитує сесія, кВт
+    SessionStartState:
+      type: string
+      enum: [queued, processing, done, rejected, failed]
+      description: rejected — відхилено за предметним правилом; failed — помилка оброблення
+    SessionStartAccepted:
+      type: object
+      required: [id, state]
+      properties:
+        id:
+          type: string
+        state:
+          $ref: "#/components/schemas/SessionStartState"
+        reason:
+          type: ["string", "null"]
+          description: Причина відхилення, наприклад limit-exceeded
+    RequestTiming:
+      type: object
+      description: Інтервали запиту області за монотонним годинником, мс
+      properties:
+        queue_ms:
+          type: ["number", "null"]
+          description: Надходження → початок оброблення
+        process_ms:
+          type: ["number", "null"]
+          description: Початок → завершення оброблення
+        deliver_ms:
+          type: ["number", "null"]
+          description: Завершення → перша видача кінцевого стану через GET
+        order_ok:
+          type: ["boolean", "null"]
+          description: Позначки йдуть у порядку надходження ≤ початок ≤ завершення ≤ видача
+    RequestState:
+      type: object
+      required: [id, state, session_id, station_id, kw, timing]
+      properties:
+        id:
+          type: string
+        state:
+          $ref: "#/components/schemas/SessionStartState"
+        reason:
+          type: ["string", "null"]
+        session_id:
+          type: string
+        station_id:
+          type: string
+        kw:
+          type: integer
+        execution:
+          type: ["string", "null"]
+          description: Хто обробив запит — local (пул обробників) або ray
+        timing:
+          $ref: "#/components/schemas/RequestTiming"
+    EffectDecision:
+      type: object
+      required: [session_id, decision, duplicate]
+      properties:
+        session_id:
+          type: string
+        decision:
+          type: string
+          enum: [accepted, rejected]
+        reason:
+          type: ["string", "null"]
+        duplicate:
+          type: boolean
+          description: true — ефект уже було застосовано, повернуто збережене рішення
+    StationPower:
+      type: object
+      required: [station_id, limit_kw, allocated_kw, sessions, sessions_kw, released_sessions, invariant_ok]
+      properties:
+        station_id:
+          type: string
+        limit_kw:
+          type: integer
+        allocated_kw:
+          type: integer
+        sessions:
+          type: integer
+          description: Кількість прийнятих і ще не звільнених стартів сесій
+        sessions_kw:
+          type: integer
+          description: Сума kw цих стартів (за таблицею ефектів)
+        released_sessions:
+          type: integer
+          description: Скільки прийнятих стартів уже повернули потужність станції
+        invariant_ok:
+          type: boolean
+          description: allocated_kw = sessions_kw і sessions_kw ≤ limit_kw
+    ComputeRequest:
+      type: object
+      required: [n]
+      properties:
+        a:
+          type: number
+          minimum: 0
+          default: 0
+          description: Початок проміжку, години
+        b:
+          type: number
+          default: 1
+          description: Кінець проміжку, години (a < b)
+        n:
+          type: integer
+          minimum: 2
+          maximum: 2000000000
+          description: Кількість частин поділу проміжку (для методу Сімпсона — парна)
+        workers:
+          type: integer
+          minimum: 1
+          maximum: 8
+          default: 1
+          description: Кількість процесів
+        method:
+          type: string
+          enum: [midpoint, trapezoid, simpson]
+          default: midpoint
+        order:
+          type: string
+          enum: [forward, reverse, kahan]
+          default: forward
+          description: Порядок сумування всередині частини (kahan — компенсоване)
+        mode:
+          type: string
+          enum: [local, lock, none]
+          default: local
+          description: >-
+            local — локальні суми; lock — спільна сума з блокуванням; none — спільна сума без
+            синхронізації (О2.4); спільна сума працює лише з методом midpoint
+        sync_every:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          default: 1
+          description: Через скільки точок процес додає накопичене до спільної суми
+        p_max:
+          type: number
+          exclusiveMinimum: 0
+          description: P_max, кВт (типово 150)
+        tau:
+          type: number
+          exclusiveMinimum: 0
+          description: tau, години (типово 0.5)
+        start_method:
+          type: string
+          enum: [spawn, fork, forkserver]
+          description: Спосіб запуску процесів (типово COMPUTE_START)
+        async:
+          type: boolean
+          default: false
+          description: true — відповідь 202 одразу, стан через GET /v1/compute/{id}
+    ComputeTiming:
+      type: object
+      description: З чого складається wall_s (секунди від початку розрахунку)
+      required: [launch_s, first_begin_s, last_begin_s, compute_s, last_end_s, collect_s]
+      properties:
+        launch_s:
+          type: number
+          description: Створення й запуск процесів (з боку батьківського процесу)
+        first_begin_s:
+          type: number
+        last_begin_s:
+          type: number
+          description: Коли почала рахувати остання частина
+        compute_s:
+          type: array
+          items:
+            type: number
+          description: Час обчислення кожної частини
+        last_end_s:
+          type: number
+        collect_s:
+          type: number
+          description: Збирання локальних сум і порівняння з еталоном
+    ComputeResult:
+      type: object
+      required: [value, reference, error, relative_error, within_tolerance, tolerance_relative, wall_s, workers, n, method, order, mode, start_method, cpus_visible, timing, ranges]
+      properties:
+        value:
+          type: number
+          description: Значення інтеграла, кВт·год
+        reference:
+          type: number
+          description: Еталон через первісну
+        error:
+          type: number
+        relative_error:
+          type: number
+        within_tolerance:
+          type: boolean
+        tolerance_relative:
+          type: number
+        wall_s:
+          type: number
+        workers:
+          type: integer
+        n:
+          type: integer
+        method:
+          type: string
+        order:
+          type: string
+        mode:
+          type: string
+        start_method:
+          type: string
+        cpus_visible:
+          type: ["integer", "null"]
+        timing:
+          $ref: "#/components/schemas/ComputeTiming"
+        ranges:
+          type: array
+          description: Напіввідкриті діапазони частин [lo, hi) кожного процесу
+          items:
+            type: array
+            items:
+              type: integer
+    ComputeJob:
+      type: object
+      required: [id, state, active_parts]
+      properties:
+        id:
+          type: string
+        state:
+          type: string
+          enum: [running, done, cancelled, failed]
+        active_parts:
+          type: integer
+          description: Скільки частин ще обчислюється (скасування — до нуля)
+        result:
+          oneOf:
+            - $ref: "#/components/schemas/ComputeResult"
+            - type: "null"
+          description: Немає після скасування
+        error:
+          type: ["string", "null"]
+        stopped_after_s:
+          type: ["number", "null"]
+          description: За скільки секунд після DELETE зупинилися всі частини
+    Histogram:
+      type: object
+      required: [quantity, sessions, workers, bin_kwh, seed, histogram, total, wall_s]
+      properties:
+        quantity:
+          type: string
+        sessions:
+          type: integer
+        workers:
+          type: integer
+        bin_kwh:
+          type: number
+        seed:
+          type: integer
+        histogram:
+          type: object
+          description: Інтервал кВт·год → кількість сесій
+          additionalProperties:
+            type: integer
+        total:
+          type: integer
+        wall_s:
+          type: number
+    ReportRefresh:
+      type: object
+      properties:
+        dataset:
+          type: string
+          pattern: "^[a-z0-9-]{1,40}$"
+          default: small
+        aqe:
+          type: string
+          enum: ["on", "off"]
+        broadcast:
+          type: string
+          pattern: "^-?[0-9]+[kmg]?$"
+          description: spark.sql.autoBroadcastJoinThreshold, напр. 10m або -1
+        partitions:
+          type: integer
+          minimum: 1
+          maximum: 2000
+        skew_threshold:
+          type: string
+          pattern: "^[0-9]+[kmg]?$"
+        advisory:
+          type: string
+          pattern: "^[0-9]+[kmg]?$"
+        force_skew:
+          type: boolean
+        publish:
+          type: boolean
+          default: true
+          description: false — результат запуску не стає опублікованим звітом
+    ReportJob:
+      type: object
+      required: [state, dataset]
+      properties:
+        run:
+          type: ["string", "null"]
+        state:
+          type: string
+          enum: [none, running, done, failed, unknown]
+        dataset:
+          type: string
+        options:
+          type: ["object", "null"]
+          additionalProperties: true
+        seconds:
+          type: ["number", "null"]
+        log:
+          type: ["array", "null"]
+          items:
+            type: string
+          description: Останні рядки журналу задачі, якщо вона завершилася помилкою
+    ReportStarted:
+      type: object
+      required: [job]
+      properties:
+        job:
+          $ref: "#/components/schemas/ReportJob"
+    ReportRow:
+      type: object
+      required: [station_id, zone, hour, sessions, energy_wh, amount_minor, minutes, avg_kwh, avg_minutes]
+      properties:
+        station_id:
+          type: string
+        zone:
+          type: string
+        hour:
+          type: string
+          description: Початок години, UTC
+        sessions:
+          type: integer
+        energy_wh:
+          type: integer
+        amount_minor:
+          type: integer
+        minutes:
+          type: integer
+        avg_kwh:
+          type: number
+        avg_minutes:
+          type: number
+    PublishedReport:
+      type: object
+      required: [run, published_at, job_seconds, options]
+      properties:
+        run:
+          type: string
+        published_at:
+          type: number
+          description: Час публікації, секунди Unix
+        job_seconds:
+          type: number
+        options:
+          type: object
+          additionalProperties: true
+    Report:
+      type: object
+      required: [job, row_count, rows]
+      properties:
+        job:
+          $ref: "#/components/schemas/ReportJob"
+        report:
+          oneOf:
+            - $ref: "#/components/schemas/PublishedReport"
+            - type: "null"
+        row_count:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportRow"
+    ReportReference:
+      type: object
+      required: [dataset, engine, row_count, rows]
+      properties:
+        dataset:
+          type: string
+        engine:
+          type: string
+        row_count:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportRow"
+    ReportDiff:
+      type: object
+      description: Порівняння за ключами (station_id, hour) — цілі точно, середні в межах допуску
+      required: [report_groups, reference_groups, only_in_report, only_in_reference, mismatched_groups, examples, totals_report, totals_reference, average_tolerance, equal]
+      properties:
+        report_groups:
+          type: integer
+        reference_groups:
+          type: integer
+        only_in_report:
+          type: integer
+        only_in_reference:
+          type: integer
+        mismatched_groups:
+          type: integer
+        examples:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        totals_report:
+          type: object
+          additionalProperties:
+            type: integer
+        totals_reference:
+          type: object
+          additionalProperties:
+            type: integer
+        average_tolerance:
+          type: number
+        equal:
+          type: boolean
+    ReportComparison:
+      allOf:
+        - $ref: "#/components/schemas/ReportDiff"
+        - type: object
+          required: [dataset, run]
+          properties:
+            dataset:
+              type: string
+            run:
+              type: string
+    ReportRun:
+      type: object
+      required: [run, options, job_seconds, stages, plan, comparison]
+      properties:
+        run:
+          type: string
+        facts:
+          type: string
+        dim:
+          type: string
+        application:
+          type: string
+        options:
+          type: object
+          additionalProperties: true
+        job_seconds:
+          type: number
+        stages:
+          type: array
+          description: Метрики задач кожної завершеної стадії
+          items:
+            type: object
+            additionalProperties: true
+        plan:
+          type: string
+          description: Фізичний план виконаного запиту
+        comparison:
+          $ref: "#/components/schemas/ReportDiff"
+    BatchWindow:
+      type: object
+      required: [station_id, window_start, window_end, avg_kw, minutes]
+      properties:
+        station_id:
+          type: string
+        window_start:
+          type: string
+          description: Початок вікна [початок, кінець), UTC, ISO 8601 із Z і мілісекундами
+          examples: ["2026-12-01T10:00:00.000Z"]
+        window_end:
+          type: string
+        avg_kw:
+          type: number
+          description: Середнє хвилинних сум потужності постів станції, кВт
+        minutes:
+          type: integer
+          description: Скільки хвилинних сум увійшло у вікно
+    PanelWindow:
+      allOf:
+        - $ref: "#/components/schemas/BatchWindow"
+        - type: object
+          required: [batch_id, written_at, writes]
+          properties:
+            batch_id:
+              type: integer
+            written_at:
+              type: string
+              format: date-time
+            writes:
+              type: integer
+              description: Скільки разів мікропакет доставив це вікно (повтор після відмови — 2)
+    StreamProgress:
+      type: object
+      required: [run_id, batches, input_rows, dropped_late, dropped_duplicates]
+      properties:
+        run_id:
+          type: string
+        batches:
+          type: integer
+        input_rows:
+          type: integer
+        watermark:
+          type: ["string", "null"]
+        max_event:
+          type: ["string", "null"]
+        dropped_late:
+          type: integer
+        dropped_duplicates:
+          type: integer
+    Panel:
+      type: object
+      required: [source, window, windows]
+      properties:
+        source:
+          type: string
+        window:
+          type: string
+        progress:
+          oneOf:
+            - $ref: "#/components/schemas/StreamProgress"
+            - type: "null"
+        windows:
+          type: array
+          items:
+            $ref: "#/components/schemas/PanelWindow"
+    PanelBatch:
+      type: object
+      required: [source, topic, window, watermark_minutes, dedup, messages_read, events_counted, duplicates_ignored, windows]
+      properties:
+        source:
+          type: string
+        topic:
+          type: string
+        window:
+          type: string
+        watermark_minutes:
+          type: integer
+        dedup:
+          type: boolean
+        messages_read:
+          type: integer
+        events_counted:
+          type: integer
+        duplicates_ignored:
+          type: integer
+        watermark:
+          type: ["string", "null"]
+        windows:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchWindow"
+    RegisteredGeneration:
+      type: object
+      required: [generation, owner, registered_at]
+      properties:
+        generation:
+          type: integer
+        owner:
+          type: string
+        registered_at:
+          type: string
+          format: date-time
+    Coordinator:
+      type: object
+      required: [role, etcd, fencing]
+      properties:
+        role:
+          type: string
+          description: Ключ ролі в etcd
+        owner:
+          type: ["string", "null"]
+        generation:
+          type: ["integer", "null"]
+          description: create_revision ключа ролі
+        lease:
+          type: ["string", "null"]
+        etcd:
+          type: string
+        registered:
+          oneOf:
+            - $ref: "#/components/schemas/RegisteredGeneration"
+            - type: "null"
+          description: Найбільше покоління, зареєстроване на ресурсі
+        fencing:
+          type: boolean
+    GenerationRegistration:
+      type: object
+      required: [owner, generation]
+      properties:
+        owner:
+          type: string
+          minLength: 1
+          maxLength: 80
+        generation:
+          type: integer
+          minimum: 1
+    GenerationRegistered:
+      type: object
+      required: [registered, generation, owner]
+      properties:
+        registered:
+          type: boolean
+        generation:
+          type: integer
+        owner:
+          type: string
+    LimitWrite:
+      type: object
+      required: [limit_kw, owner, generation]
+      properties:
+        limit_kw:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        owner:
+          type: string
+          minLength: 1
+          maxLength: 80
+        generation:
+          type: integer
+          minimum: 1
+        op_id:
+          type: string
+          maxLength: 200
+          description: Ключ операції — повторна доставка повертає збережену відповідь
+    LimitWritten:
+      type: object
+      required: [accepted, repeated, seq]
+      properties:
+        accepted:
+          type: boolean
+        repeated:
+          type: boolean
+        station_sum_after:
+          type: ["integer", "null"]
+        station_limit:
+          type: ["integer", "null"]
+        seq:
+          type: integer
+          description: Номер запису в історії операцій ресурсу
+    PostLimit:
+      type: object
+      required: [post_id, limit_kw]
+      properties:
+        post_id:
+          type: string
+        limit_kw:
+          type: integer
+    Posts:
+      type: object
+      required: [station_id, limit_kw, posts, posts_sum_kw, invariant_ok]
+      properties:
+        station_id:
+          type: string
+        limit_kw:
+          type: integer
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostLimit"
+        posts_sum_kw:
+          type: integer
+        invariant_ok:
+          type: boolean
+    HistoryRecord:
+      type: object
+      required: [seq, kind, owner, generation, accepted, fencing, at]
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum: [register, write]
+        op_id:
+          type: ["string", "null"]
+        station_id:
+          type: ["string", "null"]
+        post_id:
+          type: ["string", "null"]
+        limit_kw:
+          type: ["integer", "null"]
+        owner:
+          type: string
+        generation:
+          type: integer
+        accepted:
+          type: boolean
+        reason:
+          type: ["string", "null"]
+        current_generation:
+          type: ["integer", "null"]
+        station_sum_after:
+          type: ["integer", "null"]
+        station_limit:
+          type: ["integer", "null"]
+        fencing:
+          type: boolean
+        at:
+          type: string
+          format: date-time
+    History:
+      type: object
+      required: [station_id, count, history]
+      properties:
+        station_id:
+          type: string
+        count:
+          type: integer
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryRecord"
+    HistoryCheck:
+      type: object
+      required: [station_id, records, writes, accepted_writes, rejected_writes, registered_generations, max_station_sum, invariant_ok, no_stale_accepted, over_limit, stale_accepted, ok]
+      properties:
+        station_id:
+          type: string
+        records:
+          type: integer
+        writes:
+          type: integer
+        accepted_writes:
+          type: integer
+        rejected_writes:
+          type: integer
+        registered_generations:
+          type: array
+          items:
+            type: integer
+        max_station_sum:
+          type: integer
+        invariant_ok:
+          type: boolean
+        no_stale_accepted:
+          type: boolean
+        over_limit:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        stale_accepted:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        ok:
+          type: boolean
+    LatencyPercentiles:
+      type: object
+      properties:
+        p50:
+          type: ["number", "null"]
+        p95:
+          type: ["number", "null"]
+        p99:
+          type: ["number", "null"]
+    PlatformMetrics:
+      type: object
+      properties:
+        uptime_s:
+          type: number
+        latency_ms:
+          $ref: "#/components/schemas/LatencyPercentiles"
+        in_flight:
+          type: integer
+        responses:
+          type: object
+          additionalProperties:
+            type: integer
+        queue_length:
+          type: integer
+          description: Довжина обмеженої черги
+        queue_capacity:
+          type: integer
+        workers:
+          type: integer
+          description: Кількість обробників локального пулу (0 у режимі EXECUTION=ray)
+        processing:
+          type: integer
+          description: Кількість запитів в обробленні
+        rejected:
+          type: integer
+          description: Кількість відмов 429 (запит не прийнято в чергу)
+        accepted:
+          type: integer
+        finished:
+          type: integer
+        ray_in_flight:
+          type: integer
+          description: Незавершені задачі Ray
+        ray_in_flight_max:
+          type: integer
+        ray_submitted:
+          type: integer
+        order_violations:
+          type: integer
+        domain_ms:
+          type: object
+          description: >-
+            p50/p95/p99 інтервалів запиту області за останні 5000 завершених запитів:
+            queue_wait, processing, accept_to_final, delivery_wait
+          additionalProperties: true
+  examples:
+    SessionHeld:
+      summary: Сесія одразу після створення
+      value:
+        id: 687cab3c-ec9b-4ce6-8dbf-94141795dba0
+        connector_id: c-demo-001
+        station_id: st-demo
+        kw: 11
+        target_percent:
+        energy_kwh: "0.000"
+        cost:
+        status: held
+        version: 1
+        created_at: "2026-09-28T10:00:00+00:00"
+        expires_at: "2026-09-28T10:15:00+00:00"
+        started_at:
+        finished_at:
+    SessionFinished:
+      summary: Завершена сесія через межу тарифу о 23:00
+      value:
+        id: 0b0e3a52-3f5a-4c58-9b7e-5f1f0c8d2e10
+        connector_id: c-night-1
+        station_id: st-night
+        kw: 30
+        target_percent: 80
+        energy_kwh: "30.000"
+        cost: {amount_minor: 20250, currency: UAH}
+        status: finished
+        version: 4
+        created_at: "2026-09-28T19:28:00+00:00"
+        expires_at: "2026-09-28T19:43:00+00:00"
+        started_at: "2026-09-28T19:30:00+00:00"
+        finished_at: "2026-09-28T20:30:00+00:00"
+
+  responses:
+    BadRequest:
+      description: Пошкоджений JSON, пошкоджений курсор або немає Idempotency-Key
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            malformedJson:
+              value:
+                type: https://ev-charging.example/problems/malformed-json
+                title: Request body is not valid JSON
+                status: 400
+                instance: /v1/sessions
+            noKey:
+              value:
+                type: https://ev-charging.example/problems/idempotency-key-required
+                title: Idempotency-Key header is required
+                status: 400
+                instance: /v1/sessions
+    Unauthorized:
+      description: Потрібен вхід (токена немає, він відкликаний або строк дії минув)
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            unauthorized:
+              value:
+                type: https://ev-charging.example/problems/unauthorized
+                title: Authentication required
+                status: 401
+                instance: /v1/me
+    Forbidden:
+      description: Недостатньо прав або запит зі стороннього походження (Origin)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            staffOnly:
+              value:
+                type: https://ev-charging.example/problems/forbidden
+                title: Staff role required
+                status: 403
+                instance: /v1/connectors/c-service-demo/service
+            foreignOrigin:
+              value:
+                type: https://ev-charging.example/problems/origin-not-allowed
+                title: Origin is not allowed
+                status: 403
+                instance: /v1/sessions
+    NotFound:
+      description: Не знайдено (або чужий об'єкт — відповідь та сама)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            session:
+              value:
+                type: https://ev-charging.example/problems/session-not-found
+                title: Charge session not found
+                status: 404
+                instance: /v1/sessions/00000000-0000-0000-0000-000000000000
+    Conflict:
+      description: Ресурсу не вистачає, стан не дозволяє дію або ключ ще обробляється
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            connectorBusy:
+              value:
+                type: https://ev-charging.example/problems/connector-unavailable
+                title: Connector is not available
+                status: 409
+                instance: /v1/sessions
+            keyInProgress:
+              value:
+                type: https://ev-charging.example/problems/idempotency-key-in-progress
+                title: A request with this key is still being processed
+                status: 409
+                instance: /v1/sessions
+    PreconditionFailed:
+      description: Версія застаріла (If-Match)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            stale:
+              value:
+                type: https://ev-charging.example/problems/precondition-failed
+                title: Version is stale
+                status: 412
+                instance: /v1/sessions/687cab3c-ec9b-4ce6-8dbf-94141795dba0
+    PreconditionRequired:
+      description: Немає If-Match
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            required:
+              value:
+                type: https://ev-charging.example/problems/precondition-required
+                title: If-Match header is required
+                status: 428
+                instance: /v1/sessions/687cab3c-ec9b-4ce6-8dbf-94141795dba0
+    Unprocessable:
+      description: Неправильні дані або той самий ключ ідемпотентності з іншим тілом
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            invalid:
+              value:
+                type: https://ev-charging.example/problems/invalid-request
+                title: Invalid request data
+                status: 422
+                instance: /v1/sessions
+                errors:
+                  - {field: body.kw, message: Input should be greater than or equal to 1}
+            keyReused:
+              value:
+                type: https://ev-charging.example/problems/idempotency-key-reused
+                title: Idempotency-Key was used with another request body
+                status: 422
+                instance: /v1/sessions
+    PlatformUnprocessable:
+      description: Неправильні дані запиту (поля, межі, узгодженість параметрів) або невідома станція
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ShuttingDown:
+      description: Сервіс завершує роботу й нових запитів не приймає
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PlatformBadRequest:
+      description: Тіло запиту не є JSON
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PlatformUnauthorized:
+      description: Потрібен токен API
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PlatformNotFound:
+      description: Не знайдено
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PlatformConflict:
+      description: Конфлікт із поточним станом
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PlatformForbidden:
+      description: Небезпечний режим дозволено лише для тестових даних
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PlatformUnavailable:
+      description: Потрібний сервіс платформи (spark-runner, Kafka) недоступний
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooManyRequests:
+      description: Черга заповнена
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

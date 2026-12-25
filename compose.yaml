@@ -1,0 +1,414 @@
+# C19 "Зарядні станції електромобілів": one stand for both courses (Web + DPC).
+# Service groups are Compose profiles; postgres and migrate start with any of them:
+#   docker compose --profile web   up -d --build   # Web: nginx, app-a/b, kafka, publisher, worker, gateways, simulator, api
+#   docker compose --profile dpc   up -d --build   # DPC labs 1-2: api (queue, pool, computation)
+#   docker compose --profile ray   up -d           # DPC lab 3: + Ray cluster (start api with EXECUTION=ray)
+#   docker compose --profile spark up -d           # DPC lab 4: + Spark cluster and the job runner
+#   docker compose --profile stream up -d          # DPC lab 5: + kafka and the streaming job
+#   docker compose --profile coord up -d           # DPC lab 6: + etcd and two coordinators
+#   docker compose --profile all   up -d --build   # everything (about 10 GB of memory)
+# Ports and parameters: .env.example; details: README.md, section 5.
+
+name: ev-charging-joint
+
+# One image for every Python process of the backend; the command selects the process.
+# Only `api` declares `build`, the other services use the built tag.
+x-backend: &backend
+  image: ev-charging-joint:${APP_TAG:-dev}
+  pull_policy: never
+  environment: &backend-env
+    DATABASE_URL: postgresql://app:app@postgres:5432/app
+    KAFKA_BOOTSTRAP: kafka:9092
+    CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8081}
+    POOL_SIZE: ${POOL_SIZE:-10}
+    FAULTS: "on"
+    # Web part
+    EXTERNAL_URL: http://external-sim:8000
+    EXTERNAL_ROUTE: /start
+    PLATFORM_URL: http://api:8000
+    INVARIANT_MODE: ${INVARIANT_MODE:-protected}
+    HOLD_TTL_S: ${HOLD_TTL_S:-900}
+    SESSION_TTL_S: ${SESSION_TTL_S:-3600}
+    DRAIN_DELAY_S: ${DRAIN_DELAY_S:-3}
+    # DPC part
+    API_TOKEN: ${API_TOKEN:-dev-token}
+    QUEUE_CAPACITY: ${QUEUE_CAPACITY:-50}
+    WORKERS: ${WORKERS:-4}
+    RESOURCE_MODE: ${RESOURCE_MODE:-locked}
+    UNPROTECTED_GAP_MS: ${UNPROTECTED_GAP_MS:-25}
+    EXECUTION: ${EXECUTION:-local}
+    IN_FLIGHT_LIMIT: ${IN_FLIGHT_LIMIT:-8}
+    RECEIVER_DELAY_MS: ${RECEIVER_DELAY_MS:-0}
+    SLOW_MIN_MS: ${SLOW_MIN_MS:-200}
+    SLOW_MAX_MS: ${SLOW_MAX_MS:-800}
+    COMPUTE_START: ${COMPUTE_START:-spawn}
+    RAY_ADDRESS: ray://ray-head:10001
+    API_INTERNAL_URL: http://api:8000
+    RUNNER_URL: http://spark-runner:8000
+    EVENTS_TOPIC: ${EVENTS_TOPIC:-charger-telemetry}
+    WATERMARK_MINUTES: ${WATERMARK_MINUTES:-2}
+    ETCD_URL: http://etcd:2379
+    ROLE_KEY: ${ROLE_KEY:-/roles/power-balancer}
+    FENCING: ${FENCING:-on}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  restart: unless-stopped
+  stop_grace_period: 30s
+  volumes:
+    - faults:/faults
+    - data:/data
+
+x-after-kafka: &after-kafka
+  migrate:
+    condition: service_completed_successfully
+  kafka-init:
+    condition: service_completed_successfully
+
+x-ray-node: &ray-node
+  <<: *backend
+  profiles: ["ray", "all"]
+  shm_size: 1g
+  depends_on:
+    - ray-head
+
+x-spark: &spark
+  build:
+    context: .
+    dockerfile: spark/Dockerfile
+  image: ev-charging-spark:${APP_TAG:-dev}
+  environment:
+    SPARK_CONF_DIR: /opt/spark-conf
+    DATABASE_URL: postgresql://app:app@postgres:5432/app
+    KAFKA_BOOTSTRAP: kafka:9092
+    EVENTS_TOPIC: ${EVENTS_TOPIC:-charger-telemetry}
+    SPARK_AQE: ${SPARK_AQE:-on}
+    BROADCAST_THRESHOLD: ${BROADCAST_THRESHOLD:-10m}
+    WATERMARK_MINUTES: ${WATERMARK_MINUTES:-2}
+    STREAM_DEDUP: ${STREAM_DEDUP:-on}
+    STREAM_RUN: ${STREAM_RUN:-main}
+    SPARK_SUBMIT_CONF: spark.ui.port=4040,spark.executor.memory=${SPARK_EXECUTOR_MEMORY:-1g}
+    FAULTS: "on"
+  volumes:
+    - data:/data
+    - faults:/faults
+    - ./spark/jobs:/jobs:ro
+    - ./configs/spark/spark-defaults.conf:/opt/spark-conf/spark-defaults.conf:ro
+  restart: unless-stopped
+
+x-spark-worker: &spark-worker
+  <<: *spark
+  profiles: ["spark", "stream", "all"]
+  command:
+    - "spark-class"
+    - "org.apache.spark.deploy.worker.Worker"
+    - "spark://spark-master:7077"
+    - "--cores"
+    - "2"
+    - "--memory"
+    - "2g"
+  depends_on:
+    - spark-master
+
+services:
+  # ---------------------------------------------------------------- shared infrastructure
+  postgres:
+    image: postgres:17.11
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=${PG_MAX_CONNECTIONS:-100}"
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "pg_isready -U app"
+      interval: 2s
+      retries: 30
+
+  migrate:
+    image: postgres:17.11
+    command:
+      - "sh"
+      - "-c"
+      - "sh /migrate/migrate.sh $${MIGRATE_TO:+--to $$MIGRATE_TO}"
+    environment:
+      DATABASE_URL: postgresql://app:app@postgres:5432/app
+      MIGRATIONS_DIR: /migrations
+      MIGRATE_TO: ${MIGRATE_TO:-}
+    volumes:
+      - "./configs/migrate:/migrate:ro"
+      - "./migrations:/migrations:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  kafka:
+    profiles: ["web", "stream", "all"]
+    image: apache/kafka:4.3.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9095
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:${KAFKA_HOST_PORT:-9095}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms256m -Xmx512m}
+    ports:
+      - "${KAFKA_HOST_PORT:-9095}:9095"
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"
+      interval: 3s
+      retries: 40
+    restart: unless-stopped
+  kafka-init:
+    profiles: ["web", "stream", "all"]
+    image: apache/kafka:4.3.1
+    command:
+      - "sh"
+      - "/scripts/topics.sh"
+    environment:
+      BOOTSTRAP: kafka:9092
+      # Web: domain-events, notifications; DPC: telemetry, one partition for the ordered experiment
+      TOPICS: domain-events:3 notifications:3 ${EVENTS_TOPIC:-charger-telemetry}:${EVENTS_PARTITIONS:-1}
+    volumes:
+      - "./configs/kafka:/scripts:ro"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------------------------------------------------------------- DPC: the platform API
+  # Queue, worker pool, effect receiver, computation, report, panel, coordination (resource side).
+  # The Web event worker sends "start the session" commands here.
+  api:
+    <<: *backend
+    profiles: ["web", "dpc", "ray", "spark", "stream", "coord", "all"]
+    build: ./backend
+    pull_policy: missing
+    command: ["uvicorn", "app.main_dpc:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      <<: *backend-env
+      INSTANCE: api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    cap_add:
+      - SYS_PTRACE  # py-spy of DPC lab 2
+    stop_grace_period: 120s
+
+  # ---------------------------------------------------------------- Web
+  app-a:
+    <<: *backend
+    profiles: ["web", "all"]
+    command: ["python", "-m", "app.core.serve", "app.main_web:app"]
+    environment:
+      <<: *backend-env
+      INSTANCE: app-a
+    ports:
+      - "${APP_A_PORT:-8001}:8000"
+  app-b:
+    <<: *backend
+    profiles: ["web", "all"]
+    command: ["python", "-m", "app.core.serve", "app.main_web:app"]
+    environment:
+      <<: *backend-env
+      INSTANCE: app-b
+    ports:
+      - "${APP_B_PORT:-8002}:8000"
+  nginx:
+    profiles: ["web", "all"]
+    image: nginx:1.31.7
+    volumes:
+      - ./configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    depends_on:
+      - app-a
+      - app-b
+      - gateway-a
+      - gateway-b
+    restart: unless-stopped
+  publisher:
+    <<: *backend
+    profiles: ["web", "all"]
+    command: ["python", "-m", "app.workers.publisher"]
+    environment:
+      <<: *backend-env
+      INSTANCE: publisher
+    depends_on: *after-kafka
+  worker:
+    <<: *backend
+    profiles: ["web", "all"]
+    command: ["python", "-m", "app.workers.event_worker"]
+    environment:
+      <<: *backend-env
+      INSTANCE: worker
+      GROUP_ID: worker
+    depends_on: *after-kafka
+  gateway-a:
+    <<: *backend
+    profiles: ["web", "all"]
+    command: ["python", "-m", "app.core.serve", "app.main_gateway:app"]
+    environment:
+      <<: *backend-env
+      INSTANCE: gateway-a
+      GROUP_ID: gateway-a
+    ports:
+      - "${GATEWAY_A_PORT:-8091}:8000"
+    depends_on: *after-kafka
+  gateway-b:
+    <<: *backend
+    profiles: ["web", "all"]
+    command: ["python", "-m", "app.core.serve", "app.main_gateway:app"]
+    environment:
+      <<: *backend-env
+      INSTANCE: gateway-b
+      GROUP_ID: gateway-b
+    ports:
+      - "${GATEWAY_B_PORT:-8092}:8000"
+    depends_on: *after-kafka
+  external-sim:
+    profiles: ["web", "all"]
+    build: ./tools/external-sim
+    environment:
+      SIM_NAME: ${SIM_NAME:-station-controller}
+      SIM_ROUTE: ${SIM_ROUTE:-/start}
+      SIM_DELAY_MS: ${SIM_DELAY_MS:-2000-5000}
+      SIM_REJECT_SHARE: ${SIM_REJECT_SHARE:-0.1}
+      SIM_ERROR_SHARE: ${SIM_ERROR_SHARE:-0.05}
+      SIM_REJECT_REASONS: ${SIM_REJECT_REASONS:-пост не відповідає}
+      SIM_SEED: ${SIM_SEED:-}
+      SIM_STATE_FILE: /data/state.jsonl
+    volumes:
+      - simdata:/data
+    ports:
+      - "${SIM_PORT:-8090}:8000"
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- DPC lab 3: Ray
+  ray-head:
+    <<: *backend
+    profiles: ["ray", "all"]
+    command:
+      - "ray"
+      - "start"
+      - "--head"
+      - "--port=6379"
+      - "--ray-client-server-port=10001"
+      - "--dashboard-host=0.0.0.0"
+      - "--num-cpus=1"
+      - "--block"
+    environment:
+      <<: *backend-env
+      INSTANCE: ray-head
+    ports:
+      - "${RAY_DASHBOARD_PORT:-8265}:8265"
+    shm_size: 1g
+  ray-worker:
+    <<: *ray-node
+    command:
+      - "ray"
+      - "start"
+      - "--address=ray-head:6379"
+      - "--num-cpus=2"
+      - "--block"
+    environment:
+      <<: *backend-env
+      INSTANCE: ray-worker
+    deploy:
+      replicas: 2
+
+  # ---------------------------------------------------------------- DPC lab 4-5: Spark
+  spark-master:
+    <<: *spark
+    profiles: ["spark", "stream", "all"]
+    command:
+      - "spark-class"
+      - "org.apache.spark.deploy.master.Master"
+      - "--host"
+      - "spark-master"
+    ports:
+      - "${SPARK_MASTER_UI_PORT:-8280}:8080"
+  spark-worker-1: *spark-worker
+  spark-worker-2: *spark-worker
+  spark-runner:
+    <<: *spark
+    profiles: ["spark", "all"]
+    command:
+      - "python"
+      - "/runner/runner.py"
+    ports:
+      - "${SPARK_JOB_UI_PORT:-4040}:4040"
+    depends_on:
+      - spark-master
+  stream:
+    <<: *spark
+    profiles: ["stream", "all"]
+    command:
+      - "sh"
+      - "-c"
+      - "mkdir -p /data/spark-events && exec spark-submit --master spark://spark-master:7077 --conf spark.ui.port=4041 --conf spark.cores.max=2 --conf spark.executor.cores=2 --conf spark.executor.memory=${SPARK_EXECUTOR_MEMORY:-1g} /jobs/stream.py"
+    ports:
+      - "${SPARK_STREAM_UI_PORT:-4041}:4041"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+      spark-master:
+        condition: service_started
+
+  # ---------------------------------------------------------------- DPC lab 6: coordination
+  etcd:
+    profiles: ["coord", "all"]
+    image: quay.io/coreos/etcd:v3.7.2
+    command:
+      - "etcd"
+      - "--name=etcd"
+      - "--listen-client-urls=http://0.0.0.0:2379"
+      - "--advertise-client-urls=http://etcd:2379"
+      - "--data-dir=/etcd-data"
+    ports:
+      - "${ETCD_PORT:-2379}:2379"
+  coordinator-a: &coordinator
+    <<: *backend
+    profiles: ["coord", "all"]
+    command: ["python", "-m", "app.workers.coordinator"]
+    environment: &coordinator-env
+      INSTANCE: coordinator-a
+      ETCD_URL: http://etcd:2379
+      API_INTERNAL_URL: http://api:8000
+      API_TOKEN: ${API_TOKEN:-dev-token}
+      LEASE_TTL_S: ${LEASE_TTL_S:-5}
+      BALANCER_STATION: ${BALANCER_STATION:-st-balance}
+      ROLE_KEY: ${ROLE_KEY:-/roles/power-balancer}
+      FAULTS: "on"
+    depends_on:
+      - etcd
+      - api
+  coordinator-b:
+    <<: *coordinator
+    environment:
+      <<: *coordinator-env
+      INSTANCE: coordinator-b
+
+volumes:
+  pgdata:
+  data:
+  faults:
+  simdata:
