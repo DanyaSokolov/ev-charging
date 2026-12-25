@@ -1,0 +1,107 @@
+{
+  "client_version": "1.0",
+  "steps": [
+    {
+      "name": "stations",
+      "method": "GET",
+      "path": "/v1/stations",
+      "status": 200,
+      "fields": [
+        "items.0.id",
+        "items.0.free_kw",
+        "items.0.price.amount_minor",
+        "items.0.price.currency"
+      ]
+    },
+    {
+      "name": "list",
+      "method": "GET",
+      "path": "/v1/sessions?limit=5",
+      "status": 200,
+      "fields": [
+        "items",
+        "next_cursor"
+      ]
+    },
+    {
+      "name": "create",
+      "method": "POST",
+      "path": "/v1/sessions",
+      "body": {
+        "station_id": "st-demo",
+        "kw": 11
+      },
+      "idempotent": true,
+      "status": 201,
+      "save": "session",
+      "fields": [
+        "id",
+        "status",
+        "connector_id",
+        "kw",
+        "expires_at",
+        "version"
+      ]
+    },
+    {
+      "name": "repeat",
+      "method": "POST",
+      "path": "/v1/sessions",
+      "body": {
+        "station_id": "st-demo",
+        "kw": 11
+      },
+      "same_key_as": "create",
+      "status": 201,
+      "same_id_as": "session"
+    },
+    {
+      "name": "read",
+      "method": "GET",
+      "path": "/v1/sessions/{session}",
+      "status": 200,
+      "fields": [
+        "id",
+        "status",
+        "energy_kwh",
+        "cost"
+      ]
+    },
+    {
+      "name": "target",
+      "method": "PATCH",
+      "path": "/v1/sessions/{session}",
+      "body": {
+        "target_percent": 80
+      },
+      "if_match_from": "read",
+      "status": 200,
+      "fields": [
+        "target_percent",
+        "version"
+      ]
+    },
+    {
+      "name": "stop",
+      "method": "POST",
+      "path": "/v1/sessions/{session}/cancel",
+      "status": 200,
+      "same_id_as": "session",
+      "fields": [
+        "id",
+        "status",
+        "energy_kwh"
+      ]
+    },
+    {
+      "name": "stop-again",
+      "method": "POST",
+      "path": "/v1/sessions/{session}/cancel",
+      "status": 200,
+      "same_id_as": "session",
+      "fields": [
+        "status"
+      ]
+    }
+  ]
+}

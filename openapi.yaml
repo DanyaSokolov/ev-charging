@@ -10,7 +10,7 @@
 openapi: 3.1.0
 info:
   title: Зарядні станції електромобілів
-  version: 1.0.0
+  version: 2.0.0
   summary: API спільного проєкту курсів «Обмін даними у Web-застосунках» і «Технології розподілених систем та паралельних обчислень», тема C19
   description: |
     Web-частина: водій починає сесію заряджання на посту станції (головна операція), запускає
@@ -254,6 +254,8 @@ paths:
                         connectors: 10
                         connectors_available: 7
                         price: {amount_minor: 950, currency: UAH, per: kWh}
+                        tariff:
+                          - {start_hour: 0, end_hour: 24, price_minor_per_kwh: 950}
         "401":
           $ref: "#/components/responses/Unauthorized"
   /v1/stations/{id}/connectors:
@@ -285,6 +287,56 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/stations/{id}/tariff:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      tags: [stations]
+      operationId: putTariff
+      summary: Замінити тариф станції за годинами доби (лише роль staff; ЛР6)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Tariff"
+            examples:
+              dayNight:
+                summary: Денний і нічний тариф
+                value:
+                  periods:
+                    - {start_hour: 0, end_hour: 7, price_minor_per_kwh: 400}
+                    - {start_hour: 7, end_hour: 23, price_minor_per_kwh: 950}
+                    - {start_hour: 23, end_hour: 24, price_minor_per_kwh: 400}
+      responses:
+        "200":
+          description: Тариф збережено
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Tariff"
+                  - type: object
+                    properties:
+                      station_id:
+                        type: string
+              examples:
+                saved:
+                  value:
+                    station_id: st-night
+                    periods:
+                      - {start_hour: 0, end_hour: 7, price_minor_per_kwh: 400}
+                      - {start_hour: 7, end_hour: 23, price_minor_per_kwh: 950}
+                      - {start_hour: 23, end_hour: 24, price_minor_per_kwh: 400}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+
   /v1/sessions:
     get:
       tags: [sessions]
@@ -322,6 +374,8 @@ paths:
                         target_percent:
                         energy_kwh: "0.000"
                         cost:
+                        pricing:
+                        cost_breakdown:
                         status: held
                         version: 1
                         created_at: "2026-09-28T10:00:00+00:00"
@@ -780,6 +834,77 @@ paths:
           description: З'єднання встановлено (WebSocket)
         "403":
           description: Квиток недійсний, використаний чи прострочений або Origin не дозволено
+
+  /v1/flags:
+    get:
+      tags: [service]
+      operationId: listFlags
+      summary: Прапорці функцій (ЛР6)
+      responses:
+        "200":
+          description: Прапорці
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Flag"
+              examples:
+                flags:
+                  value:
+                    items:
+                      - {name: tod_tariff, enabled: false, updated_at: "2026-09-28T10:00:00+00:00"}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v1/flags/{name}:
+    put:
+      tags: [service]
+      operationId: putFlag
+      summary: Увімкнути або вимкнути прапорець функції (лише роль staff; ЛР6)
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlagUpdate"
+            examples:
+              "on":
+                value: {enabled: true}
+              "off":
+                value: {enabled: false}
+      responses:
+        "200":
+          description: Новий стан прапорця
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  enabled:
+                    type: boolean
+              examples:
+                "on":
+                  value: {name: tod_tariff, enabled: true}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
 
   /metrics:
     servers:
@@ -1567,6 +1692,23 @@ components:
         currency:
           type: string
           examples: [UAH]
+    TariffPeriod:
+      type: object
+      required: [start_hour, end_hour, price_minor_per_kwh]
+      additionalProperties: false
+      properties:
+        start_hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        end_hour:
+          type: integer
+          minimum: 1
+          maximum: 24
+          description: Період — години `[start_hour, end_hour)` у часовій зоні станції
+        price_minor_per_kwh:
+          type: integer
+          minimum: 0
     LoginRequest:
       type: object
       required: [login, password]
@@ -1589,6 +1731,25 @@ components:
           type: string
           enum: [service, available]
           default: service
+    FlagUpdate:
+      type: object
+      required: [enabled]
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+    Tariff:
+      type: object
+      required: [periods]
+      additionalProperties: false
+      properties:
+        periods:
+          type: array
+          minItems: 1
+          maxItems: 24
+          description: Періоди мають покривати години 0–24 без проміжків і перетинів
+          items:
+            $ref: "#/components/schemas/TariffPeriod"
     Station:
       type: object
       required: [id, address, tz, limit_kw, allocated_kw, free_kw, price]
@@ -1624,6 +1785,11 @@ components:
                 per:
                   type: string
                   const: kWh
+        tariff:
+          type: array
+          description: Тариф за годинами доби (з версії 2; порожній, доки не заповнено)
+          items:
+            $ref: "#/components/schemas/TariffPeriod"
     Connector:
       type: object
       required: [id, station_id, max_kw, status]
@@ -1662,6 +1828,28 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Money"
             - type: "null"
+        pricing:
+          type: [string, "null"]
+          enum: [flat, tod, null]
+          description: Як обчислено вартість — єдина ціна чи тариф за годинами доби (з версії 2)
+        cost_breakdown:
+          type: [array, "null"]
+          description: Частини вартості на межах тарифу (з версії 2)
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+                format: date-time
+              to:
+                type: string
+                format: date-time
+              price_minor_per_kwh:
+                type: integer
+              energy_kwh:
+                type: string
+              amount_minor:
+                type: integer
         status:
           type: string
           enum: [held, charging, finished, expired, cancelled]
@@ -1748,6 +1936,18 @@ components:
         created_at:
           type: string
           format: date-time
+    Flag:
+      type: object
+      required: [name, enabled]
+      properties:
+        name:
+          type: string
+        enabled:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+
     SessionStart:
       type: object
       required: [session_id, station_id, kw]
@@ -2575,6 +2775,8 @@ components:
         target_percent:
         energy_kwh: "0.000"
         cost:
+        pricing:
+        cost_breakdown:
         status: held
         version: 1
         created_at: "2026-09-28T10:00:00+00:00"
@@ -2591,6 +2793,10 @@ components:
         target_percent: 80
         energy_kwh: "30.000"
         cost: {amount_minor: 20250, currency: UAH}
+        pricing: tod
+        cost_breakdown:
+          - {from: "2026-09-28T22:30:00+03:00", to: "2026-09-28T23:00:00+03:00", price_minor_per_kwh: 950, energy_kwh: "15.000", amount_minor: 14250}
+          - {from: "2026-09-28T23:00:00+03:00", to: "2026-09-28T23:30:00+03:00", price_minor_per_kwh: 400, energy_kwh: "15.000", amount_minor: 6000}
         status: finished
         version: 4
         created_at: "2026-09-28T19:28:00+00:00"

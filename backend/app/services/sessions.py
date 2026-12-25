@@ -42,6 +42,8 @@ def view(row: dict) -> dict[str, Any]:
         "target_percent": row["target_percent"],
         "energy_kwh": str(row["energy_kwh"]),
         "cost": cost,
+        "pricing": row["pricing"],
+        "cost_breakdown": row["cost_breakdown"],
         "status": row["status"],
         "version": row["version"],
         "created_at": iso(row["created_at"]),
@@ -223,12 +225,26 @@ async def set_target(user: User, session_id: str, if_match: str | None, target_p
 # ---------------------------------------------------------------- stop (cancel or finish)
 
 
+async def _cost(conn: AsyncConnection, row: dict, finished_at: datetime) -> tuple[pricing.Cost, str, str]:
+    """Flat price, or the time-of-day tariff when the feature flag is on and the station has one."""
+    station = await stations.get_station(conn, row["station_id"])
+    if await stations.flag_enabled(conn, "tod_tariff"):
+        periods = [pricing.Period(**period) for period in await stations.tariff_periods(conn, row["station_id"])]
+        if pricing.covers_day(periods):
+            cost = pricing.tod_cost(row["kw"], row["started_at"], finished_at, periods, station["tz"])
+            return cost, "tod", station["tz"]
+    cost = pricing.flat_cost(row["kw"], row["started_at"], finished_at, station["price_minor_per_kwh"])
+    return cost, "flat", station["tz"]
+
+
 async def _finish(conn: AsyncConnection, row: dict, now: datetime) -> tuple[str, dict]:
     """charging -> finished: energy and cost are fixed; returns the event type and its extra data."""
-    station = await stations.get_station(conn, row["station_id"])
-    cost = pricing.flat_cost(row["kw"], row["started_at"], now, station["price_minor_per_kwh"])
-    await sessions.mark_finished(conn, row["id"], now, cost.energy_kwh, cost.amount_minor)
+    cost, mode, tz = await _cost(conn, row, now)
+    parts = pricing.breakdown(cost, tz)
+    await sessions.mark_finished(conn, row["id"], now, cost.energy_kwh, cost.amount_minor, mode, parts)
     extra = {"energy_kwh": str(cost.energy_kwh), "cost_minor": cost.amount_minor, "currency": row["currency"]}
+    if mode == "tod":  # schema v2 is published only by the new behaviour
+        return events.CHARGING_FINISHED_V2, extra | {"pricing": mode, "cost_breakdown": parts}
     return events.CHARGING_FINISHED_V1, extra
 
 

@@ -4,12 +4,13 @@ from datetime import datetime
 from decimal import Decimal
 
 from psycopg import AsyncConnection
+from psycopg.types.json import Jsonb
 
 from ._sql import many, one
 
 _COLUMNS = """cs.id, cs.user_id, cs.connector_id, c.station_id, cs.kw, cs.target_percent, cs.energy_kwh,
               cs.cost_minor, cs.currency, cs.status, cs.version, cs.created_at, cs.expires_at,
-              cs.started_at, cs.finished_at"""
+              cs.started_at, cs.finished_at, cs.pricing, cs.cost_breakdown"""
 _FROM = "FROM charge_session cs JOIN connector c ON c.id = cs.connector_id"
 
 
@@ -82,13 +83,20 @@ async def mark_cancelled(conn: AsyncConnection, session_id: str, moment: datetim
 
 
 async def mark_finished(
-    conn: AsyncConnection, session_id: str, moment: datetime, energy_kwh: Decimal, cost_minor: int
+    conn: AsyncConnection,
+    session_id: str,
+    moment: datetime,
+    energy_kwh: Decimal,
+    cost_minor: int,
+    pricing: str,
+    parts: list[dict],
 ) -> None:
     await conn.execute(
         """UPDATE charge_session
-           SET status = 'finished', finished_at = %s, energy_kwh = %s, cost_minor = %s, version = version + 1
+           SET status = 'finished', finished_at = %s, energy_kwh = %s, cost_minor = %s,
+               pricing = %s, cost_breakdown = %s, version = version + 1
            WHERE id = %s AND status = 'charging'""",
-        [moment, energy_kwh, cost_minor, session_id],
+        [moment, energy_kwh, cost_minor, pricing, Jsonb(parts), session_id],
     )
 
 

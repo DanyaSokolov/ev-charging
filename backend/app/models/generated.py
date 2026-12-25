@@ -38,6 +38,20 @@ class Money(BaseModel):
     currency: str = Field(..., examples=['UAH'])
 
 
+class TariffPeriod(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    start_hour: StrictInt = Field(..., ge=0, le=23)
+    end_hour: StrictInt = Field(
+        ...,
+        description='Період — години `[start_hour, end_hour)` у часовій зоні станції',
+        ge=1,
+        le=24,
+    )
+    price_minor_per_kwh: StrictInt = Field(..., ge=0)
+
+
 class LoginRequest(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -51,6 +65,25 @@ class ConnectorService(BaseModel):
         extra='forbid',
     )
     state: Literal['service', 'available'] | None = 'service'
+
+
+class FlagUpdate(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    enabled: StrictBool
+
+
+class Tariff(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    periods: list[TariffPeriod] = Field(
+        ...,
+        description='Періоди мають покривати години 0–24 без проміжків і перетинів',
+        max_length=24,
+        min_length=1,
+    )
 
 
 class Price(Money):
@@ -73,6 +106,10 @@ class Station(BaseModel):
     connectors: StrictInt | None = None
     connectors_available: StrictInt | None = None
     price: Price
+    tariff: list[TariffPeriod] | None = Field(
+        None,
+        description='Тариф за годинами доби (з версії 2; порожній, доки не заповнено)',
+    )
 
 
 class Connector(BaseModel):
@@ -80,6 +117,14 @@ class Connector(BaseModel):
     station_id: str
     max_kw: StrictInt
     status: Literal['available', 'occupied', 'service']
+
+
+class CostBreakdownItem(BaseModel):
+    from_: AwareDatetime | None = Field(None, alias='from')
+    to: AwareDatetime | None = None
+    price_minor_per_kwh: StrictInt | None = None
+    energy_kwh: str | None = None
+    amount_minor: StrictInt | None = None
 
 
 class Session(BaseModel):
@@ -97,6 +142,13 @@ class Session(BaseModel):
         examples=['15.000'],
     )
     cost: Money | None = None
+    pricing: Literal['flat', 'tod'] | None = Field(
+        None,
+        description='Як обчислено вартість — єдина ціна чи тариф за годинами доби (з версії 2)',
+    )
+    cost_breakdown: list[CostBreakdownItem] | None = Field(
+        None, description='Частини вартості на межах тарифу (з версії 2)'
+    )
     status: Literal['held', 'charging', 'finished', 'expired', 'cancelled']
     version: StrictInt
     created_at: AwareDatetime
@@ -149,6 +201,12 @@ class Notification(BaseModel):
     kind: Literal['charging.started', 'charging.rejected', 'session.finished']
     payload: dict[str, Any]
     created_at: AwareDatetime
+
+
+class Flag(BaseModel):
+    name: str
+    enabled: StrictBool
+    updated_at: AwareDatetime | None = None
 
 
 class SessionStart(BaseModel):

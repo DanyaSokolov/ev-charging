@@ -1,0 +1,19 @@
+{
+  "specversion": "1.0",
+  "id": "{uuid}",
+  "source": "/ev-charging/api",
+  "type": "ua.nure.evcharging.charging.finished.v1",
+  "subject": "fixture-session-v1",
+  "time": "2026-11-30T18:45:12.000+00:00",
+  "datacontenttype": "application/json",
+  "entityversion": 3,
+  "data": {
+    "session_id": "fixture-session-v1",
+    "user_id": "u-driver2",
+    "connector_id": "c-demo-001",
+    "station_id": "st-demo",
+    "energy_kwh": "12.500",
+    "cost_minor": 11875,
+    "currency": "UAH"
+  }
+}

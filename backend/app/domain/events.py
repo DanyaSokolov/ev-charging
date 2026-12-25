@@ -17,6 +17,7 @@ CHARGING_REQUESTED = PREFIX + "charging.requested.v1"
 CHARGING_STARTED = PREFIX + "charging.started.v1"
 CHARGING_FAILED = PREFIX + "charging.failed.v1"
 CHARGING_FINISHED_V1 = PREFIX + "charging.finished.v1"
+CHARGING_FINISHED_V2 = PREFIX + "charging.finished.v2"
 NOTIFICATION = PREFIX + "notification.v1"
 SESSION_REVOKED = PREFIX + "auth.session-revoked.v1"
 

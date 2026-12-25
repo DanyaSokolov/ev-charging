@@ -16,7 +16,7 @@ def _str(name: str, default: str) -> str:
 
 
 INSTANCE = _str("INSTANCE", "local")
-APP_VERSION = "1"
+APP_VERSION = "2"  # 1 - flat price only, 2 - time-of-day tariff (Web lab 6)
 
 # ---- shared infrastructure -----------------------------------------------------------------
 DATABASE_URL = _str("DATABASE_URL", "postgresql://app:app@localhost:5433/app")

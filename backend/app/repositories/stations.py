@@ -14,6 +14,9 @@ _STATIONS = """
 SELECT s.id, s.address, s.tz, s.price_minor_per_kwh, s.currency, p.limit_kw, p.allocated_kw,
        (SELECT count(*) FROM connector c WHERE c.station_id = s.id) AS connectors,
        (SELECT count(*) FROM connector c WHERE c.station_id = s.id AND c.status = 'available') AS connectors_available,
+       (SELECT coalesce(jsonb_agg(jsonb_build_object('start_hour', t.start_hour, 'end_hour', t.end_hour,
+                 'price_minor_per_kwh', t.price_minor_per_kwh) ORDER BY t.start_hour), '[]')
+        FROM tariff_period t WHERE t.station_id = s.id) AS tariff,
        (SELECT w.avg_kw FROM panel_window w WHERE w.station_id = s.id ORDER BY w.window_start DESC LIMIT 1) AS load_kw
 FROM station s JOIN station_power p ON p.station_id = s.id
 ORDER BY s.id"""
@@ -88,4 +91,36 @@ async def switch_service(conn: AsyncConnection, connector_id: str, source: str, 
         """UPDATE connector SET status = %s WHERE id = %s AND status IN (%s, %s)
            RETURNING id, station_id, max_kw, status""",
         [target, connector_id, source, target],
+    )
+
+
+async def tariff_periods(conn: AsyncConnection, station_id: str) -> list[dict]:
+    return await many(
+        conn, "SELECT start_hour, end_hour, price_minor_per_kwh FROM tariff_period WHERE station_id = %s", [station_id]
+    )
+
+
+async def replace_tariff(conn: AsyncConnection, station_id: str, periods: list[tuple[int, int, int]]) -> None:
+    await conn.execute("DELETE FROM tariff_period WHERE station_id = %s", [station_id])
+    for start_hour, end_hour, price in periods:
+        await conn.execute(
+            "INSERT INTO tariff_period (station_id, start_hour, end_hour, price_minor_per_kwh) VALUES (%s, %s, %s, %s)",
+            [station_id, start_hour, end_hour, price],
+        )
+
+
+async def flag_enabled(conn: AsyncConnection, name: str) -> bool:
+    row = await one(conn, "SELECT enabled FROM feature_flag WHERE name = %s", [name])
+    return bool(row and row["enabled"])
+
+
+async def list_flags(conn: AsyncConnection) -> list[dict]:
+    return await many(conn, "SELECT name, enabled, updated_at FROM feature_flag ORDER BY name")
+
+
+async def set_flag(conn: AsyncConnection, name: str, enabled: bool) -> dict | None:
+    return await one(
+        conn,
+        "UPDATE feature_flag SET enabled = %s, updated_at = now() WHERE name = %s RETURNING name, enabled",
+        [enabled, name],
     )

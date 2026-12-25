@@ -12,6 +12,8 @@ controller returns the remembered result of the key, the mark keeps the local ef
 
 A refusal at any step is final for the session: it becomes `cancelled`, the connector is free and
 the power (if DPC has granted it) is returned through `power.release` in the same transaction.
+
+`charging.finished` v1 and v2 (Web ЛР6): both schemas are handled; v2 adds the cost breakdown.
 """
 
 import asyncio
@@ -165,6 +167,8 @@ async def start_charging(event: dict, clients: Clients, trace: dict[str, str], s
 
 
 async def session_finished(event: dict) -> None:
+    """Schema v1: energy and cost. Schema v2 adds `pricing` and `cost_breakdown`; a v1 event is
+    still accepted, its notification simply has no breakdown."""
     data = event["data"]
     payload = {
         "session_id": data["session_id"],
@@ -172,6 +176,8 @@ async def session_finished(event: dict) -> None:
         "energy_kwh": data.get("energy_kwh"),
         "cost": {"amount_minor": data.get("cost_minor"), "currency": data.get("currency", "UAH")},
     }
+    if event["type"] == events.CHARGING_FINISHED_V2:
+        payload |= {"pricing": data.get("pricing"), "cost_breakdown": data.get("cost_breakdown")}
     async with db.connection() as conn, conn.transaction():
         if not await marks.mark_processed(conn, HANDLER, event["id"]):
             return
@@ -186,7 +192,7 @@ async def handle(event: dict, clients: Clients, trace: dict[str, str], stop: asy
     try:
         if event["type"] == events.CHARGING_REQUESTED:
             await start_charging(event, clients, trace, stop)
-        elif event["type"] == events.CHARGING_FINISHED_V1:
+        elif event["type"] in (events.CHARGING_FINISHED_V1, events.CHARGING_FINISHED_V2):
             await session_finished(event)
     except KeyError as exc:
         log("worker.skipped", reason=f"field {exc} is missing", event_id=event["id"], type=event["type"])
