@@ -1,0 +1,9 @@
+[project]
+name = "ev-charging-experiments"
+version = "1.0.0"
+description = "Scenarios that check the chosen items of labs 1-6 against the running stand"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.28.1", "websockets>=15.0", "pyyaml>=6.0"]
+
+[tool.uv]
+package = false

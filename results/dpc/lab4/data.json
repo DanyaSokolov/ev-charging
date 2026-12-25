@@ -1,0 +1,42 @@
+{
+  "recorded_at": "2026-12-25T08:45:30+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      4.46,
+      3.5,
+      3.64
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О4.1",
+  "big": {
+    "rows": 2000000,
+    "hot_key": "st-highway",
+    "hot_rows": 699768,
+    "hot_share": 0.3499,
+    "groups": 20160,
+    "seed": 19,
+    "stations": 60
+  },
+  "generator_output": {
+    "small": [
+      "stations: 8 rows, hot key 'st-highway'",
+      "history: 5000/5000",
+      "history.station_id: hot key share 0.3332 (spec 0.35)"
+    ],
+    "big": [
+      "history: 1228800/2000000",
+      "history: 1433600/2000000",
+      "history: 1638400/2000000",
+      "history: 1843200/2000000",
+      "history: 2000000/2000000",
+      "history.station_id: hot key share 0.3499 (spec 0.35)"
+    ]
+  },
+  "ok": true
+}

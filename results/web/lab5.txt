@@ -1,0 +1,72 @@
+
+=== О5.1. Квиток, Origin, одноразовість ===
+    POST /v1/ws-tickets: 201 {"ticket":"dd4cGREeerbRDyjHMYXCkECqJLsi74ec","expires_at":"2026-12-25T09:12:11.545370+00:00"}
+[PASS] квиток видано (201), строк дії 30 с, у базі лише його SHA-256
+[PASS] без входу квиток не видається (401)
+    з'єднання з квитком і Origin клієнта: перший кадр {'type': 'hello', 'gateway': 'gateway-a'}
+[PASS] з'єднання прийнято шлюзом gateway-a
+[PASS] той самий квиток удруге не приймається (403 до встановлення з'єднання)
+[PASS] сторонній Origin -> 403, квиток при цьому не витрачено
+[PASS] без Origin -> 403
+[PASS] вигаданий квиток -> 403
+[PASS] без квитка -> 403
+[PASS] прострочений квиток -> 403
+    причини відмов у журналі шлюзів: ['ticket is invalid, used or expired', 'origin not allowed', 'origin not allowed', 'ticket is invalid, used or expired', 'ticket is invalid, used or expired', 'ticket is invalid, used or expired']
+
+=== О5.2. Доставка через два шлюзи: два клієнти одного користувача на різних шлюзах ===
+    driver1 -> gateway-a, driver1 -> gateway-b, driver2 -> gateway-a
+    клієнт на gateway-a отримав: [(1, 'charging.started')]
+    клієнт на gateway-b отримав: [(1, 'charging.started')]
+    клієнт іншого користувача отримав: []
+[PASS] обидва клієнти користувача отримали те саме сповіщення через різні шлюзи
+[PASS] інший користувач чужого сповіщення не отримав
+[PASS] кожен шлюз прочитав сповіщення з теми notifications власною групою споживачів — [('gateway-b', 1), ('gateway-a', 1)]
+    повторна публікація тієї самої події: клієнт отримав кадр ще раз: [('1662e19b', 1)]
+[PASS] повторно отримане сповіщення має той самий id і позицію і не застосовується вдруге
+[PASS] повторна доставка не створила дубля в стрічці
+
+=== О5.1. Вихід закриває з'єднання відповідної сесії входу кодом 1008 ===
+    з'єднання сесії, з якої вийшли: закрито кодом 1008 (logged out)
+[PASS] з'єднання сесії, що вийшла, закрито кодом 1008
+[PASS] з'єднання іншої сесії входу того самого користувача лишилось відкритим
+[PASS] після виходу новий квиток за старим токеном не видається (401)
+
+=== О5.3, О5.4. Стрічка, межа й відновлення без пропусків і дублів (клієнт client/api.js через nginx) ===
+    GET /v1/me/notifications/head -> 6; GET /v1/me/notifications?after=0 -> позиції [1, 2, 3, 4, 5, 6]
+[PASS] позиції стрічки зростають без пропусків, межа дорівнює останній позиції
+[PASS] after=N повертає лише записи з позицією > N
+[PASS] стрічка іншого користувача цих сповіщень не містить
+    підписка на gateway-b; після читання межі: {'event': 'live', 'gateway': 'gateway-b', 'head': 7, 'fromHistory': 7, 'buffered': 1, 'fromBuffer': 0, 'lastApplied': 7}
+[PASS] сповіщення, створене між підпискою та читанням межі, прийшло двома шляхами і застосоване один раз
+[PASS] історію до межі прочитано повністю
+[PASS] наступне сповіщення показано наживо — [live] №8 session.finished: Сесію завершено
+    зупинка шлюзу gateway-b, на якому тримається з'єднання клієнта
+[PASS] два сповіщення зафіксовано, поки клієнт був від'єднаний
+    з'єднання закрито кодом 1012; перепідключення до gateway-a; після відновлення: {'event': 'live', 'gateway': 'gateway-a', 'head': 10, 'fromHistory': 2, 'buffered': 0, 'fromBuffer': 0, 'lastApplied': 10}
+[PASS] шлюз під час зупинки закрив з'єднання кодом 1012
+[PASS] клієнт підключився до іншого шлюзу й дочитав пропущене з історії
+    клієнт| Вхід: Олена Коваль (driver1), роль user
+    клієнт|   стан каналу: {"event":"subscribed","gateway":"gateway-b"}
+    клієнт|   [history] №1 charging.started: Заряджання почалося
+    клієнт|   [history] №2 charging.started: Заряджання почалося
+    клієнт|   [history] №3 charging.started: Заряджання почалося
+    клієнт|   [history] №4 charging.started: Заряджання почалося
+    клієнт|   [history] №5 charging.rejected: Запуск заряджання відхилено пост не відповідає
+    клієнт|   [history] №6 charging.started: Заряджання почалося
+    клієнт|   [history] №7 session.finished: Сесію завершено
+    клієнт|   стан каналу: {"event":"duplicate-skipped","position":7,"source":"buffer"}
+    клієнт|   стан каналу: {"event":"live","gateway":"gateway-b","head":7,"fromHistory":7,"buffered":1,"fromBuffer":0,"lastApplied":7}
+    клієнт|   [live] №8 session.finished: Сесію завершено
+    клієнт|   стан каналу: {"event":"closed","code":1012,"reason":"service restart"}
+    клієнт|   стан каналу: {"event":"subscribed","gateway":"gateway-a"}
+    клієнт|   [history] №9 session.finished: Сесію завершено
+    клієнт|   [history] №10 session.finished: Сесію завершено
+    клієнт|   стан каналу: {"event":"live","gateway":"gateway-a","head":10,"fromHistory":2,"buffered":0,"fromBuffer":0,"lastApplied":10}
+    клієнт|   [live] №11 session.finished: Сесію завершено
+    клієнт|   стан каналу: {"event":"closed","code":1000,"reason":""}
+    клієнт| RESULT {"applied":[1,2,3,4,5,6,7,8,9,10,11],"duplicatesSkipped":1,"reconnects":1,"gaps":false}
+[PASS] клієнт застосував кожну позицію рівно один раз: без пропусків і дублів — застосовано [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], у базі 1..11
+[PASS] дублі відкинуто за позицією, перепідключення було — дублів відкинуто 1, перепідключень 1
+[PASS] gateway-b знову запущено
+
+Підсумок: пройдено 29, не пройдено 0

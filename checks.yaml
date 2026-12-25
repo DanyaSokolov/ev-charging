@@ -1,0 +1,156 @@
+# Settings of the teacher's check for the joint project C19 (Web + DPC); both parts use one contract.
+web:
+  openapi: openapi.yaml
+  base: http://localhost:8080
+  # Chosen items besides the core.
+  items:
+    - О1.5   # список із курсором
+    - О1.6   # система, /health, журнал JSON
+    - О2.3   # повтор після втраченої відповіді (after_commit_before_response)
+    - О2.4   # повторні спроби в клієнті
+    - О3.3   # захист браузерних запитів (CORS, Origin)
+    - О3.4   # вхід і доступ у клієнті
+    - О4.4   # відновлення після керованих відмов
+    - О4.5   # клієнт асинхронної операції
+    - О5.3   # стрічка сповіщень і відновлення
+    - О5.4   # клієнт сповіщень
+    - О6.2   # сумісність версій (--replay docs/client-v1.json)
+    - О6.4   # поступове оновлення під навантаженням
+    - Д1.4   # traceparent -> trace_id у журналі
+    - Д2.4   # умовна зміна з If-Match
+    - Д2.5   # повторна зупинка
+  role_names: {user: user, staff: staff}
+  # Published ports of compose.yaml (defaults of .env.example).
+  instances:
+    app-a: "http://localhost:8001"
+    app-b: "http://localhost:8002"
+  gateways:
+    - "ws://localhost:8091"
+    - "ws://localhost:8092"
+  services:
+    nginx: nginx
+    app-a: app-a
+    app-b: app-b
+    postgres: postgres
+    publisher: publisher
+    worker: worker
+    gateway-a: gateway-a
+    gateway-b: gateway-b
+  # Fields of the JSON log line (backend/app/core/jsonlog.py, middleware.py).
+  log_fields: {time: time, instance: instance, route: route, status: status, duration: duration_ms}
+  # The route of the simulator that makes it unavailable for a while (О4.3).
+  simulator_down: "/admin/unavailable?seconds={seconds}"
+  # The staff action works on a connector, not on a session: c-service-demo is a connector of
+  # the seed data that no experiment occupies.
+  roles:
+    staff-action: {method: POST, path: "/v1/connectors/c-service-demo/service"}
+dpc:
+  openapi: openapi.yaml
+  base: http://localhost:8000
+  # Chosen items besides the core.
+  items:
+    - О1.5   # час виконання й метрики
+    - Д1.4   # завершення роботи з повною чергою
+    - О2.2   # дослідження точності
+    - Д2.5   # паралельна гістограма
+    - Д2.6   # скасування розрахунку
+    - О3.2   # обмеження незавершених задач
+    - Д3.3   # ідемпотентність API
+    - Д3.4   # повільний приймач і зворотний тиск
+    - О4.1   # дані для дослідження продуктивності
+    - О4.4   # план виконання й перекіс
+    - О4.5   # втрата виконавця Spark
+    - О5.1   # сценарії джерела й дублікати
+    - О5.3   # вплив допустимого запізнення
+    - О6.3   # старий власник після паузи
+  services:
+    api: api
+    spark-worker-1: spark-worker-1
+    stream: stream
+    coordinator-a: coordinator-a
+    coordinator-b: coordinator-b
+  load_s: 10
+  # О1.4: the state of the shared resource and its invariant field.
+  resource:
+    path: /v1/station-power/st-highway
+    ok_field: invariant_ok
+  # О1.5: names in /metrics.
+  metrics:
+    - queue_length
+    - processing
+    - rejected
+  # Lab 2: tolerance, n of the speed-up, modes of the shared sum, the field that makes it asynchronous.
+  compute:
+    tolerance: 1.0e-6
+    bench_n: 20000000
+    modes:
+      param: mode
+      values:
+        - none
+        - lock
+        - local
+    async_body:
+      async: true
+  histogram:
+    field: histogram
+  # Lab 4: where the job state and the rows are, the keys of a group, the tolerance of averages.
+  reports:
+    wait_field: job.state
+    field: rows
+    keys:
+      - station_id
+      - hour
+    tolerance: 1.0e-9
+  # Lab 5: the windows of /v1/panel and /v1/panel/batch.
+  panel:
+    field: windows
+    keys:
+      - station_id
+      - window_start
+    ignore_fields:
+      - batch_id
+      - written_at
+      - writes
+  # Lab 6: owner value -> service, the lease TTL, the route of the history check.
+  coordinators:
+    coordinator-a: coordinator-a
+    coordinator-b: coordinator-b
+  lease_ttl_s: 5
+  history:
+    check: /v1/history/check
+    ok_field: ok
+# Joint scenario: Web takes the connector and accepts the start command; its event worker passes
+# the start of the session to DPC, which allocates the station power; Web shows the result.
+# The controller simulator refuses about 10 % of starts: such a session ends as `cancelled`.
+scenario:
+  - name: web-create
+    part: web
+    user: user
+    method: POST
+    path: /v1/sessions
+    body: {station_id: st-demo, kw: 11}
+    idempotent: true
+    status: 201
+    save: session
+  - name: web-start
+    part: web
+    user: user
+    method: POST
+    path: "/v1/sessions/{session}/starts"
+    idempotent: true
+    status: 202
+  - name: dpc-decision
+    part: dpc
+    method: GET
+    path: "/v1/session-starts/{session}"
+    status: 200
+    expect: {id: "{session}", state: done}
+    wait: 120
+  - name: web-result
+    part: web
+    user: user
+    method: GET
+    path: "/v1/sessions/{session}"
+    status: 200
+    expect: {id: "{session}", status: charging}
+    wait: 120

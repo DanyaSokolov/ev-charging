@@ -1,0 +1,200 @@
+{
+  "recorded_at": "2026-12-25T09:02:52+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      2.5,
+      3.08,
+      3.38
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О6.3"
+  ],
+  "fencing": false,
+  "station": "test-nofence",
+  "old_owner": {
+    "name": "coordinator-b",
+    "generation": 2
+  },
+  "new_owner": {
+    "name": "coordinator-a",
+    "generation": 4
+  },
+  "paused_after_write": {
+    "seq": 40,
+    "op_id": "coordinator-b-g2-plan2-to-p3-decrease-p2",
+    "limit_kw": 40,
+    "station_sum_after": 160
+  },
+  "new_owner_wrote_after_s": 5.94,
+  "paused_for_s": 7.04,
+  "lease_ttl_s": 5,
+  "old_owner_writes_after_new_registration": [
+    {
+      "seq": 43,
+      "op_id": "coordinator-b-g2-plan2-to-p3-increase-p3",
+      "generation": 2,
+      "accepted": true,
+      "reason": null,
+      "current_generation": 4,
+      "station_sum_after": 240
+    }
+  ],
+  "history_around": [
+    {
+      "seq": 37,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 2,
+      "post_id": "p3",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 180
+    },
+    {
+      "seq": 38,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 2,
+      "post_id": "p4",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 170
+    },
+    {
+      "seq": 39,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 2,
+      "post_id": "p2",
+      "limit_kw": 80,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 200
+    },
+    {
+      "seq": 40,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 2,
+      "post_id": "p2",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 160
+    },
+    {
+      "seq": 41,
+      "kind": "register",
+      "owner": "coordinator-a",
+      "generation": 4,
+      "post_id": null,
+      "limit_kw": null,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": null
+    },
+    {
+      "seq": 42,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 4,
+      "post_id": "p4",
+      "limit_kw": 80,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 200
+    },
+    {
+      "seq": 43,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 2,
+      "post_id": "p3",
+      "limit_kw": 80,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 240
+    },
+    {
+      "seq": 44,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 4,
+      "post_id": "p3",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 200
+    }
+  ],
+  "history_check": {
+    "station_id": "test-nofence",
+    "records": 10,
+    "writes": 8,
+    "accepted_writes": 8,
+    "rejected_writes": 0,
+    "registered_generations": [
+      2,
+      4
+    ],
+    "max_station_sum": 240,
+    "invariant_ok": false,
+    "no_stale_accepted": false,
+    "over_limit": [
+      {
+        "seq": 43,
+        "owner": "coordinator-b",
+        "generation": 2,
+        "sum": 240,
+        "limit": 200
+      }
+    ],
+    "stale_accepted": [
+      {
+        "seq": 43,
+        "owner": "coordinator-b",
+        "generation": 2,
+        "newest_registered": 4
+      }
+    ],
+    "ok": false
+  },
+  "posts_after": {
+    "station_id": "test-nofence",
+    "limit_kw": 200,
+    "posts": [
+      {
+        "post_id": "p1",
+        "limit_kw": 40
+      },
+      {
+        "post_id": "p2",
+        "limit_kw": 40
+      },
+      {
+        "post_id": "p3",
+        "limit_kw": 40
+      },
+      {
+        "post_id": "p4",
+        "limit_kw": 80
+      }
+    ],
+    "posts_sum_kw": 200,
+    "invariant_ok": true
+  },
+  "old_owner_log": [
+    "{\"time\": \"2026-12-25T09:02:46.595+00:00\", \"instance\": \"coordinator-b\", \"event\": \"role.lost\", \"generation\": 2, \"reason\": \"lease expired or etcd unreachable\"}"
+  ],
+  "ok": true,
+  "note": "ok here means: the violation was reproduced on the test station"
+}

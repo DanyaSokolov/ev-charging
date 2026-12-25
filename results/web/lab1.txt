@@ -1,0 +1,65 @@
+
+=== О1.6. GET /health на кожному екземплярі та через nginx ===
+    nginx: 200 {"status":"ok","instance":"app-b","version":"2"} X-Instance=app-b
+[PASS] /health через nginx -> 200
+    app-a: 200 {"status":"ok","instance":"app-a","version":"2"} X-Instance=app-a
+[PASS] /health через app-a -> 200
+    app-b: 200 {"status":"ok","instance":"app-b","version":"2"} X-Instance=app-b
+[PASS] /health через app-b -> 200
+[PASS] nginx розподіляє запити між app-a і app-b — відповіли: ['app-a', 'app-b']
+
+=== О1.4. Головна операція POST /v1/sessions ===
+    POST /v1/sessions -> 201 {"id":"d6a9785f-923b-4539-89d1-09be15bb4bed","connector_id":"c-night-1","station_id":"st-night","kw":30,"target_percent":null,"energy_kwh":"0.000","cost":null,"pricing":null,"cost_breakdown":null,"status":"held","version":1,"created_at":"2026-12-25T09:07:33.685877+00:00","expires_at":"2026-12-25T09:…
+[PASS] створення -> 201
+[PASS] Location вказує на створений ресурс — /v1/sessions/d6a9785f-923b-4539-89d1-09be15bb4bed
+[PASS] ідентифікатор у JSON — рядок
+[PASS] стан held, версія 1
+[PASS] після відповіді 201 запис уже зафіксовано в базі — [['held', '30', 'u-driver1']]
+[PASS] пост зайнято в тій самій транзакції; потужність Web не резервує (її виділяє DPC під час запуску) — [['occupied', '0']]
+[PASS] Д1.3 (RFC 9110, 15.3.2): GET за Location повертає створений об'єкт
+
+=== О1.4. Коди помилок у форматі Problem Details ===
+    пошкоджений JSON: 400 {"type":"https://ev-charging.example/problems/malformed-json","title":"Request body is not valid JSON","status":400,"instance":"/v1/sessions","errors":[{"field":"body.36","message":"JSON decode error"}]}
+[PASS] пошкоджений JSON -> 400 — Content-Type: application/problem+json
+    kw не число: 422 {"type":"https://ev-charging.example/problems/invalid-request","title":"Invalid request data","status":422,"instance":"/v1/sessions","errors":[{"field":"body.kw","message":"Input should be a valid integer"}]}
+[PASS] kw не число -> 422 — Content-Type: application/problem+json
+    kw = 0: 422 {"type":"https://ev-charging.example/problems/invalid-request","title":"Invalid request data","status":422,"instance":"/v1/sessions","errors":[{"field":"body.kw","message":"Input should be greater than or equal to 1"}]}
+[PASS] kw = 0 -> 422 — Content-Type: application/problem+json
+    kw більше можливостей поста: 422 {"type":"https://ev-charging.example/problems/invalid-request","title":"Invalid request data","status":422,"detail":"Пост підтримує не більше 50 кВт","instance":"/v1/sessions","errors":[{"field":"body.kw","message":"must be <= 50"}]}
+[PASS] kw більше можливостей поста -> 422 — Content-Type: application/problem+json
+    невідоме поле user_id у тілі (власника визначає сервер): 422 {"type":"https://ev-charging.example/problems/invalid-request","title":"Invalid request data","status":422,"instance":"/v1/sessions","errors":[{"field":"body.user_id","message":"Extra inputs are not permitted"}]}
+[PASS] невідоме поле user_id у тілі (власника визначає сервер) -> 422 — Content-Type: application/problem+json
+    немає ні connector_id, ні station_id: 422 {"type":"https://ev-charging.example/problems/invalid-request","title":"Invalid request data","status":422,"detail":"Потрібне рівно одне з полів connector_id і station_id","instance":"/v1/sessions","errors":[{"field":"body","message":"exactly one of connector_id and station_id is required"}]}
+[PASS] немає ні connector_id, ні station_id -> 422 — Content-Type: application/problem+json
+    поста не існує: 404 {"type":"https://ev-charging.example/problems/connector-not-found","title":"Connector not found","status":404,"detail":"Поста з таким ідентифікатором немає","instance":"/v1/sessions"}
+[PASS] поста не існує -> 404 — Content-Type: application/problem+json
+    пост уже зайнятий: 409 {"type":"https://ev-charging.example/problems/connector-unavailable","title":"Connector is not available","status":409,"detail":"Пост зайнятий іншою сесією або виведений на обслуговування","instance":"/v1/sessions"}
+[PASS] пост уже зайнятий -> 409 — Content-Type: application/problem+json
+    на станції немає вільного поста такої потужності: 409 {"type":"https://ev-charging.example/problems/connector-unavailable","title":"No free connector","status":409,"detail":"На станції немає вільного поста потрібної потужності","instance":"/v1/sessions"}
+[PASS] на станції немає вільного поста такої потужності -> 409 — Content-Type: application/problem+json
+[PASS] після відмов у базі лишилася одна сесія (зміни відкочено) — 1
+[PASS] Д1.3 (RFC 9457, 3.1): поле status у тілі дорівнює коду відповіді для всіх помилок — перевірено 9 відповідей
+
+=== О1.5. Список із курсором ===
+    сторінок: 4, записів: 12, у базі в користувача: 12
+[PASS] усі сторінки разом містять кожен запис рівно один раз
+[PASS] порядок: від найновіших, за парою (created_at, id)
+[PASS] чужих записів у списку немає
+[PASS] limit=0 -> 422
+[PASS] limit=51 -> 422
+[PASS] limit=50 -> 200
+[PASS] limit=1 -> 200
+    пошкоджений курсор: 400 {"type":"https://ev-charging.example/problems/invalid-cursor","title":"Cursor is damaged","status":400,"detail":"Курсор пошкоджено або він не з цього списку","instance":"/v1/sessions"}
+[PASS] пошкоджений курсор -> 400
+[PASS] курсор непрозорий: номера сторінки в ньому немає
+
+=== О1.6, Д1.4. X-Request-ID і журнал JSON ===
+[PASS] відповідь містить X-Request-ID із запиту
+[PASS] відповідь без заданого ідентифікатора теж має X-Request-ID
+    рядок журналу: {'time': '2026-12-25T09:07:34.780+00:00', 'instance': 'app-b', 'event': 'http.request', 'request_id': 'lab1-ac7c48c9ce0d', 'method': 'GET', 'route': '/v1/sessions/{session_id}', 'status': 200, 'duration_ms': 0.5, 'trace_id': 'de809ac0106d4e24a22bcd081ca34799', 'user_id': 'u-driver1'}
+[PASS] рядок журналу має час, екземпляр, шаблон маршруту, статус і тривалість
+[PASS] Д1.4: перевірений traceparent записано як trace_id
+[PASS] Д1.4: некоректний traceparent у журнал не потрапляє
+[PASS] токенів і паролів у журналі немає
+
+Підсумок: пройдено 37, не пройдено 0

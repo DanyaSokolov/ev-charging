@@ -1,0 +1,63 @@
+{
+  "seed": 19,
+  "reference": {
+    "name": "stations",
+    "rows": 8,
+    "key": "station_id",
+    "key_prefix": "st-",
+    "key_width": 3,
+    "hot_key": "st-highway",
+    "columns": {
+      "zone": {
+        "kind": "custom",
+        "function": "zone"
+      },
+      "tariff_minor_per_kwh": {
+        "kind": "custom",
+        "function": "tariff_minor_per_kwh"
+      },
+      "limit_kw": {
+        "kind": "custom",
+        "function": "limit_kw"
+      },
+      "posts": {
+        "kind": "int",
+        "min": 2,
+        "max": 12
+      }
+    }
+  },
+  "facts": {
+    "name": "history",
+    "rows": 5000,
+    "columns": {
+      "session_id": {
+        "kind": "seq",
+        "prefix": "s",
+        "width": 9
+      },
+      "station_id": {
+        "kind": "ref",
+        "table": "stations",
+        "hot_share": 0.35
+      },
+      "start": {
+        "kind": "timestamp",
+        "from": "2026-11-01T00:00:00+00:00",
+        "seconds": 172800
+      },
+      "minutes": {
+        "kind": "custom",
+        "function": "minutes"
+      },
+      "energy_wh": {
+        "kind": "custom",
+        "function": "energy_wh"
+      },
+      "amount_minor": {
+        "kind": "custom",
+        "function": "amount_minor"
+      }
+    }
+  }
+}

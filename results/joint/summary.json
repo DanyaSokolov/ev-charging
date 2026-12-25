@@ -1,0 +1,24 @@
+{
+  "elapsed_seconds": 29.285757458999797,
+  "requests": 60,
+  "http_statuses": {
+    "201": 5,
+    "202": 5,
+    "200": 50
+  },
+  "request_outcomes": {
+    "expected": 60
+  },
+  "scenarios": {
+    "passed": 5
+  },
+  "skipped_starts": 19,
+  "interrupted": false,
+  "request_latency_seconds": {
+    "p50": 0.0070364999992307276,
+    "p95": 0.011623084001257666,
+    "p99": 0.019567375000406173
+  },
+  "latency_sample_count": 60,
+  "latency_sample_policy": "last 10000 completed HTTP attempts"
+}

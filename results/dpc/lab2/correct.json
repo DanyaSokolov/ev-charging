@@ -1,0 +1,234 @@
+{
+  "recorded_at": "2026-12-25T08:39:28+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.3,
+      3.07,
+      3.69
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О2.1",
+  "parameters": {
+    "a": 0.0,
+    "b": 1.0,
+    "p_max": 150.0,
+    "tau": 0.5,
+    "n": 20000000,
+    "tolerance_relative": 1e-06
+  },
+  "rows": [
+    {
+      "method": "midpoint",
+      "workers": 1,
+      "n": 20000000,
+      "value": 82.39592165010822,
+      "reference": 82.39592165010824,
+      "error": 1.4210854715202004e-14,
+      "relative_error": 1.7247036540895755e-16,
+      "within_tolerance": true,
+      "wall_s": 1.104474,
+      "ranges": [
+        [
+          0,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "midpoint",
+      "workers": 2,
+      "n": 20000000,
+      "value": 82.39592165010822,
+      "reference": 82.39592165010824,
+      "error": 1.4210854715202004e-14,
+      "relative_error": 1.7247036540895755e-16,
+      "within_tolerance": true,
+      "wall_s": 0.581884,
+      "ranges": [
+        [
+          0,
+          10000000
+        ],
+        [
+          10000000,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "midpoint",
+      "workers": 4,
+      "n": 20000000,
+      "value": 82.39592165010822,
+      "reference": 82.39592165010824,
+      "error": 1.4210854715202004e-14,
+      "relative_error": 1.7247036540895755e-16,
+      "within_tolerance": true,
+      "wall_s": 0.369488,
+      "ranges": [
+        [
+          0,
+          5000000
+        ],
+        [
+          5000000,
+          10000000
+        ],
+        [
+          10000000,
+          15000000
+        ],
+        [
+          15000000,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "trapezoid",
+      "workers": 1,
+      "n": 20000000,
+      "value": 82.39592165010808,
+      "reference": 82.39592165010824,
+      "error": 1.5631940186722204e-13,
+      "relative_error": 1.897174019498533e-15,
+      "within_tolerance": true,
+      "wall_s": 1.11973,
+      "ranges": [
+        [
+          0,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "trapezoid",
+      "workers": 2,
+      "n": 20000000,
+      "value": 82.39592165010808,
+      "reference": 82.39592165010824,
+      "error": 1.5631940186722204e-13,
+      "relative_error": 1.897174019498533e-15,
+      "within_tolerance": true,
+      "wall_s": 0.588312,
+      "ranges": [
+        [
+          0,
+          10000000
+        ],
+        [
+          10000000,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "trapezoid",
+      "workers": 4,
+      "n": 20000000,
+      "value": 82.39592165010808,
+      "reference": 82.39592165010824,
+      "error": 1.5631940186722204e-13,
+      "relative_error": 1.897174019498533e-15,
+      "within_tolerance": true,
+      "wall_s": 0.368048,
+      "ranges": [
+        [
+          0,
+          5000000
+        ],
+        [
+          5000000,
+          10000000
+        ],
+        [
+          10000000,
+          15000000
+        ],
+        [
+          15000000,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "simpson",
+      "workers": 1,
+      "n": 20000000,
+      "value": 82.39592165010802,
+      "reference": 82.39592165010824,
+      "error": 2.1316282072803006e-13,
+      "relative_error": 2.5870554811343633e-15,
+      "within_tolerance": true,
+      "wall_s": 1.107239,
+      "ranges": [
+        [
+          0,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "simpson",
+      "workers": 2,
+      "n": 20000000,
+      "value": 82.39592165010802,
+      "reference": 82.39592165010824,
+      "error": 2.1316282072803006e-13,
+      "relative_error": 2.5870554811343633e-15,
+      "within_tolerance": true,
+      "wall_s": 0.587473,
+      "ranges": [
+        [
+          0,
+          10000000
+        ],
+        [
+          10000000,
+          20000000
+        ]
+      ]
+    },
+    {
+      "method": "simpson",
+      "workers": 4,
+      "n": 20000000,
+      "value": 82.39592165010814,
+      "reference": 82.39592165010824,
+      "error": 9.947598300641403e-14,
+      "relative_error": 1.207292557862703e-15,
+      "within_tolerance": true,
+      "wall_s": 0.383195,
+      "ranges": [
+        [
+          0,
+          5000000
+        ],
+        [
+          5000000,
+          10000000
+        ],
+        [
+          10000000,
+          15000000
+        ],
+        [
+          15000000,
+          20000000
+        ]
+      ]
+    }
+  ],
+  "max_difference_between_worker_counts": {
+    "midpoint": 0.0,
+    "trapezoid": 0.0,
+    "simpson": 1.1368683772161603e-13
+  },
+  "ok": true
+}

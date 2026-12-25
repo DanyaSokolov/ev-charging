@@ -1,0 +1,116 @@
+{
+  "recorded_at": "2026-12-25T08:40:20+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.19,
+      3.12,
+      3.67
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О2.3",
+  "tool": "py-spy record --pid 1 --subprocesses --format raw --rate 100 --duration 12",
+  "py_spy_output": [
+    "py-spy> Sampling process 100 times a second for 12 seconds. Press Control-C to exit.",
+    "",
+    "py-spy> Wrote raw flamegraph data to '/data/profile.txt'. Samples: 342 Errors: 0",
+    "py-spy> You can use the flamegraph.pl script from https://github.com/brendangregg/flamegraph to generate a SVG"
+  ],
+  "runs_during_profile": [
+    {
+      "wall_s": 0.399292,
+      "timing": {
+        "launch_s": 0.010134,
+        "first_begin_s": 0.071399,
+        "last_begin_s": 0.077446,
+        "compute_s": [
+          0.300012,
+          0.304881,
+          0.300204,
+          0.308176
+        ],
+        "last_end_s": 0.384748,
+        "collect_s": 0.014545
+      }
+    },
+    {
+      "wall_s": 0.392333,
+      "timing": {
+        "launch_s": 0.004089,
+        "first_begin_s": 0.05482,
+        "last_begin_s": 0.056095,
+        "compute_s": [
+          0.322936,
+          0.32028,
+          0.309699,
+          0.309296
+        ],
+        "last_end_s": 0.379031,
+        "collect_s": 0.013303
+      }
+    }
+  ],
+  "samples_total": 342,
+  "samples_by_group": {
+    "integration loop (integrate._points)": 297,
+    "process start (spawn, imports)": 19,
+    "idle": 6,
+    "other": 20
+  },
+  "top_leaf_frames": [
+    [
+      "_points (app/domain/integrate.py:66)",
+      257
+    ],
+    [
+      "_points (app/domain/integrate.py:65)",
+      40
+    ],
+    [
+      "Runner.run (asyncio/runners.py:128)",
+      8
+    ],
+    [
+      " spawn_main(tracker_fd=16, pipe_handle=258) --multiprocessing-fork\"",
+      5
+    ],
+    [
+      "_worker (concurrent/futures/thread.py:116)",
+      4
+    ],
+    [
+      " spawn_main(tracker_fd=16, pipe_handle=260) --multiprocessing-fork\"",
+      4
+    ],
+    [
+      " spawn_main(tracker_fd=16, pipe_handle=256) --multiprocessing-fork\"",
+      4
+    ],
+    [
+      " spawn_main(tracker_fd=16, pipe_handle=270) --multiprocessing-fork\"",
+      2
+    ],
+    [
+      "sleep (asyncio/tasks.py:712)",
+      2
+    ],
+    [
+      " spawn_main(tracker_fd=16, pipe_handle=262) --multiprocessing-fork\"",
+      2
+    ],
+    [
+      "sleep (asyncio/tasks.py:707)",
+      2
+    ],
+    [
+      " spawn_main(tracker_fd=16, pipe_handle=268) --multiprocessing-fork\"",
+      2
+    ]
+  ],
+  "ok": true
+}

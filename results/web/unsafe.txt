@@ -1,0 +1,27 @@
+ Container ev-charging-joint-app-a-1 Recreate 
+ Container ev-charging-joint-app-b-1 Recreate 
+ Container ev-charging-joint-app-a-1 Recreated 
+ Container ev-charging-joint-app-b-1 Recreated 
+ Container ev-charging-joint-app-b-1 Starting 
+ Container ev-charging-joint-app-a-1 Starting 
+ Container ev-charging-joint-app-a-1 Started 
+ Container ev-charging-joint-app-b-1 Started 
+
+=== О2.1. Режим без захисту (INVARIANT_MODE=unsafe): 20 одночасних запитів на один пост c-unsafe ===
+    коло 1: статуси {201: 20}; активних сесій на посту: 20 -> ІНВАРІАНТ ПОРУШЕНО
+    коло 2: статуси {201: 20}; активних сесій на посту: 20 -> ІНВАРІАНТ ПОРУШЕНО
+    коло 3: статуси {201: 20}; активних сесій на посту: 20 -> ІНВАРІАНТ ПОРУШЕНО
+    коло 4: статуси {201: 20}; активних сесій на посту: 20 -> ІНВАРІАНТ ПОРУШЕНО
+    коло 5: статуси {201: 20}; активних сесій на посту: 20 -> ІНВАРІАНТ ПОРУШЕНО
+[PASS] без атомарного умовного запису на одному посту з'являється кілька активних сесій — порушень у 5 колах із 5
+[PASS] пост c-one у тому самому запуску лишається захищеним — {201: 1, 409: 19}, активних 1
+
+Підсумок: пройдено 2, не пройдено 0
+ Container ev-charging-joint-app-a-1 Recreate 
+ Container ev-charging-joint-app-b-1 Recreate 
+ Container ev-charging-joint-app-a-1 Recreated 
+ Container ev-charging-joint-app-b-1 Recreated 
+ Container ev-charging-joint-app-a-1 Starting 
+ Container ev-charging-joint-app-b-1 Starting 
+ Container ev-charging-joint-app-a-1 Started 
+ Container ev-charging-joint-app-b-1 Started 

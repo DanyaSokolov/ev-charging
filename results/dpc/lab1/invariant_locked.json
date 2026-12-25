@@ -1,0 +1,91 @@
+{
+  "recorded_at": "2026-12-25T08:38:16+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.06,
+      3.01,
+      3.72
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О1.4",
+  "parameters": {
+    "resource_mode": "locked",
+    "station": "st-city",
+    "requests": 40,
+    "kw": 11,
+    "workers": 4,
+    "queue_capacity": 50
+  },
+  "runs": [
+    {
+      "posted": 40,
+      "accepted_into_queue": 40,
+      "final_states": {
+        "done": 13,
+        "rejected": 27
+      },
+      "station": {
+        "station_id": "st-city",
+        "limit_kw": 150,
+        "allocated_kw": 143,
+        "sessions": 13,
+        "sessions_kw": 143,
+        "released_sessions": 0,
+        "invariant_ok": true
+      },
+      "max_sessions_allowed": 13,
+      "lost_kw": 0,
+      "over_limit_kw": 0,
+      "invariant_ok": true
+    },
+    {
+      "posted": 40,
+      "accepted_into_queue": 40,
+      "final_states": {
+        "done": 13,
+        "rejected": 27
+      },
+      "station": {
+        "station_id": "st-city",
+        "limit_kw": 150,
+        "allocated_kw": 143,
+        "sessions": 13,
+        "sessions_kw": 143,
+        "released_sessions": 0,
+        "invariant_ok": true
+      },
+      "max_sessions_allowed": 13,
+      "lost_kw": 0,
+      "over_limit_kw": 0,
+      "invariant_ok": true
+    },
+    {
+      "posted": 40,
+      "accepted_into_queue": 40,
+      "final_states": {
+        "done": 13,
+        "rejected": 27
+      },
+      "station": {
+        "station_id": "st-city",
+        "limit_kw": 150,
+        "allocated_kw": 143,
+        "sessions": 13,
+        "sessions_kw": 143,
+        "released_sessions": 0,
+        "invariant_ok": true
+      },
+      "max_sessions_allowed": 13,
+      "lost_kw": 0,
+      "over_limit_kw": 0,
+      "invariant_ok": true
+    }
+  ],
+  "violations": 0
+}

@@ -1,0 +1,86 @@
+{
+  "recorded_at": "2026-12-25T08:43:34+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.42,
+      3.24,
+      3.6
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О3.2",
+    "Д3.4"
+  ],
+  "parameters": {
+    "in_flight_limit": 8,
+    "queue_capacity": 50,
+    "rate_per_s": 25,
+    "seconds": 30,
+    "ray": "head 1 CPU + 2 workers x 2 CPU, task num_cpus=0.25"
+  },
+  "runs": [
+    {
+      "receiver_delay_ms": 0,
+      "offered": 689,
+      "skipped_starts": 0,
+      "post_statuses": {
+        "202": 509,
+        "429": 180
+      },
+      "share_429": 0.261,
+      "accepted": 509,
+      "final_states": {
+        "done": 509
+      },
+      "throughput_per_s_during_load": 15.03,
+      "accept_to_final_ms": {
+        "n": 509,
+        "p50": 3614.1,
+        "p95": 4044.9,
+        "p99": 4168.4
+      },
+      "ray_in_flight_max_sampled": 8,
+      "ray_in_flight_max_server": 8,
+      "ray_in_flight_mean": 7.86,
+      "queue_length_max": 50,
+      "queue_length_mean": 41.8,
+      "ray_submitted": 510,
+      "load_files": "results/dpc/lab3/inflight-load-0ms"
+    },
+    {
+      "receiver_delay_ms": 300,
+      "offered": 689,
+      "skipped_starts": 0,
+      "post_statuses": {
+        "202": 334,
+        "429": 355
+      },
+      "share_429": 0.515,
+      "accepted": 334,
+      "final_states": {
+        "done": 334
+      },
+      "throughput_per_s_during_load": 9.23,
+      "accept_to_final_ms": {
+        "n": 334,
+        "p50": 5935.4,
+        "p95": 6372.4,
+        "p99": 6514.2
+      },
+      "ray_in_flight_max_sampled": 8,
+      "ray_in_flight_max_server": 8,
+      "ray_in_flight_mean": 7.78,
+      "queue_length_max": 50,
+      "queue_length_mean": 42.1,
+      "ray_submitted": 335,
+      "load_files": "results/dpc/lab3/inflight-load-300ms"
+    }
+  ],
+  "ok": true
+}

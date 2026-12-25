@@ -1,0 +1,126 @@
+{
+  "recorded_at": "2026-12-25T08:42:08+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.37,
+      3.2,
+      3.63
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О3.1",
+    "О3.3",
+    "О3.4"
+  ],
+  "batch": {
+    "posted": 20,
+    "final_states": {
+      "done": 13,
+      "rejected": 7
+    },
+    "executions": [
+      "ray"
+    ],
+    "seconds": 2.2,
+    "station": {
+      "station_id": "st-city",
+      "limit_kw": 150,
+      "allocated_kw": 143,
+      "sessions": 13,
+      "sessions_kw": 143,
+      "released_sessions": 0,
+      "invariant_ok": true
+    }
+  },
+  "repeated_delivery": {
+    "first": {
+      "session_id": "dup523d13",
+      "decision": "accepted",
+      "reason": null,
+      "duplicate": false
+    },
+    "station_after_first": {
+      "station_id": "st-city",
+      "limit_kw": 150,
+      "allocated_kw": 50,
+      "sessions": 1,
+      "sessions_kw": 50,
+      "released_sessions": 0,
+      "invariant_ok": true
+    },
+    "second": {
+      "session_id": "dup523d13",
+      "decision": "accepted",
+      "reason": null,
+      "duplicate": true
+    },
+    "station_after_second": {
+      "station_id": "st-city",
+      "limit_kw": 150,
+      "allocated_kw": 50,
+      "sessions": 1,
+      "sessions_kw": 50,
+      "released_sessions": 0,
+      "invariant_ok": true
+    },
+    "concurrent_8_deliveries_non_duplicate": 1,
+    "station_after_concurrent": {
+      "station_id": "st-city",
+      "limit_kw": 150,
+      "allocated_kw": 80,
+      "sessions": 2,
+      "sessions_kw": 80,
+      "released_sessions": 0,
+      "invariant_ok": true
+    },
+    "deliveries_rows": [
+      "dup523d13:2",
+      "dupc523d13:8"
+    ]
+  },
+  "fault": {
+    "post_status": 202,
+    "final": {
+      "id": "fault523d13",
+      "state": "done",
+      "reason": null,
+      "session_id": "fault523d13",
+      "station_id": "st-city",
+      "kw": 50,
+      "execution": "ray",
+      "timing": {
+        "queue_ms": 1.3643430002048262,
+        "process_ms": 2027.7593490000072,
+        "deliver_ms": 55.637,
+        "order_ok": true
+      }
+    },
+    "seconds_to_final": 2.1,
+    "fault_hits_before": 5,
+    "fault_hits_after": 6,
+    "fault_hit_record": "2026-12-25T08:42:06.579+00:00 ray-head pid=715 after_effect_before_ack",
+    "flag_file_left": false,
+    "effect_rows": 1,
+    "effect_deliveries": 2,
+    "receiver_log": [
+      "{\"time\": \"2026-12-25T08:42:06.578+00:00\", \"instance\": \"api\", \"event\": \"effect.received\", \"session_id\": \"fault523d13\", \"decision\": \"accepted\", \"duplicate\": false, \"request_id\": \"8591ab9f-a934-4873-a18b-1d7d81bfd1f2\"}",
+      "{\"time\": \"2026-12-25T08:42:08.030+00:00\", \"instance\": \"api\", \"event\": \"effect.received\", \"session_id\": \"fault523d13\", \"decision\": \"accepted\", \"duplicate\": true, \"request_id\": \"1e3dbb1a-7f8b-4930-900b-0b985f790b7f\"}"
+    ],
+    "station": {
+      "station_id": "st-city",
+      "limit_kw": 150,
+      "allocated_kw": 50,
+      "sessions": 1,
+      "sessions_kw": 50,
+      "released_sessions": 0,
+      "invariant_ok": true
+    }
+  },
+  "ok": true
+}

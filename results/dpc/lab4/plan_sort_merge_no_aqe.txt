@@ -1,0 +1,98 @@
+Execute InsertIntoHadoopFsRelationCommand (17)
++- WriteFiles (16)
+   +- * Project (15)
+      +- * HashAggregate (14)
+         +- * HashAggregate (13)
+            +- * Project (12)
+               +- * SortMergeJoin Inner (11)
+                  :- * Sort (5)
+                  :  +- Exchange (4)
+                  :     +- * Filter (3)
+                  :        +- * ColumnarToRow (2)
+                  :           +- Scan parquet  (1)
+                  +- * Sort (10)
+                     +- Exchange (9)
+                        +- * Filter (8)
+                           +- * ColumnarToRow (7)
+                              +- Scan parquet  (6)
+
+
+(1) Scan parquet 
+Output [5]: [station_id#1, start#2, minutes#3L, energy_wh#4L, amount_minor#5L]
+Batched: true
+Location: InMemoryFileIndex [file:/data/datasets/big/history]
+PushedFilters: [IsNotNull(station_id)]
+ReadSchema: struct<station_id:string,start:timestamp,minutes:bigint,energy_wh:bigint,amount_minor:bigint>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [5]: [station_id#1, start#2, minutes#3L, energy_wh#4L, amount_minor#5L]
+
+(3) Filter [codegen id : 1]
+Input [5]: [station_id#1, start#2, minutes#3L, energy_wh#4L, amount_minor#5L]
+Condition : isnotnull(station_id#1)
+
+(4) Exchange
+Input [5]: [station_id#1, start#2, minutes#3L, energy_wh#4L, amount_minor#5L]
+Arguments: hashpartitioning(station_id#1, 8), ENSURE_REQUIREMENTS, [plan_id=80]
+
+(5) Sort [codegen id : 2]
+Input [5]: [station_id#1, start#2, minutes#3L, energy_wh#4L, amount_minor#5L]
+Arguments: [station_id#1 ASC NULLS FIRST], false, 0
+
+(6) Scan parquet 
+Output [2]: [station_id#6, zone#7]
+Batched: true
+Location: InMemoryFileIndex [file:/data/datasets/big/stations]
+PushedFilters: [IsNotNull(station_id)]
+ReadSchema: struct<station_id:string,zone:string>
+
+(7) ColumnarToRow [codegen id : 3]
+Input [2]: [station_id#6, zone#7]
+
+(8) Filter [codegen id : 3]
+Input [2]: [station_id#6, zone#7]
+Condition : isnotnull(station_id#6)
+
+(9) Exchange
+Input [2]: [station_id#6, zone#7]
+Arguments: hashpartitioning(station_id#6, 8), ENSURE_REQUIREMENTS, [plan_id=89]
+
+(10) Sort [codegen id : 4]
+Input [2]: [station_id#6, zone#7]
+Arguments: [station_id#6 ASC NULLS FIRST], false, 0
+
+(11) SortMergeJoin [codegen id : 5]
+Left keys [1]: [station_id#1]
+Right keys [1]: [station_id#6]
+Join type: Inner
+Join condition: None
+
+(12) Project [codegen id : 5]
+Output [6]: [station_id#1, minutes#3L, energy_wh#4L, amount_minor#5L, zone#7, date_format(date_trunc(hour, start#2, Some(UTC)), yyyy-MM-dd'T'HH:mm:ss'Z', Some(UTC)) AS _groupingexpression#32]
+Input [7]: [station_id#1, start#2, minutes#3L, energy_wh#4L, amount_minor#5L, station_id#6, zone#7]
+
+(13) HashAggregate [codegen id : 5]
+Input [6]: [station_id#1, minutes#3L, energy_wh#4L, amount_minor#5L, zone#7, _groupingexpression#32]
+Keys [3]: [station_id#1, zone#7, _groupingexpression#32]
+Functions [4]: [partial_count(1), partial_sum(energy_wh#4L), partial_sum(amount_minor#5L), partial_sum(minutes#3L)]
+Aggregate Attributes [4]: [count#33L, sum#34L, sum#35L, sum#36L]
+Results [7]: [station_id#1, zone#7, _groupingexpression#32, count#37L, sum#38L, sum#39L, sum#40L]
+
+(14) HashAggregate [codegen id : 5]
+Input [7]: [station_id#1, zone#7, _groupingexpression#32, count#37L, sum#38L, sum#39L, sum#40L]
+Keys [3]: [station_id#1, zone#7, _groupingexpression#32]
+Functions [4]: [count(1), sum(energy_wh#4L), sum(amount_minor#5L), sum(minutes#3L)]
+Aggregate Attributes [4]: [count(1)#26L, sum(energy_wh#4L)#27L, sum(amount_minor#5L)#28L, sum(minutes#3L)#29L]
+Results [7]: [station_id#1, zone#7, _groupingexpression#32 AS hour#13, count(1)#26L AS sessions#14L, sum(energy_wh#4L)#27L AS energy_wh#15L, sum(amount_minor#5L)#28L AS amount_minor#16L, sum(minutes#3L)#29L AS minutes#17L]
+
+(15) Project [codegen id : 5]
+Output [9]: [station_id#1, zone#7, hour#13, sessions#14L, energy_wh#15L, amount_minor#16L, minutes#17L, ((cast(energy_wh#15L as double) / cast(sessions#14L as double)) / 1000.0) AS avg_kwh#30, (cast(minutes#17L as double) / cast(sessions#14L as double)) AS avg_minutes#31]
+Input [7]: [station_id#1, zone#7, hour#13, sessions#14L, energy_wh#15L, amount_minor#16L, minutes#17L]
+
+(16) WriteFiles
+Input [9]: [station_id#1, zone#7, hour#13, sessions#14L, energy_wh#15L, amount_minor#16L, minutes#17L, avg_kwh#30, avg_minutes#31]
+
+(17) Execute InsertIntoHadoopFsRelationCommand
+Input: []
+Arguments: file:/data/reports/big/runs/20261225-084551-592272, false, Parquet, [path=/data/reports/big/runs/20261225-084551-592272], ErrorIfExists, [station_id, zone, hour, sessions, energy_wh, amount_minor, minutes, avg_kwh, avg_minutes]
+

@@ -1,0 +1,73 @@
+
+=== О4.1. Асинхронна операція: POST /v1/sessions/{id}/starts -> 202 ===
+    202; Location=/v1/operations/4ebe8303-f15f-4a82-a28c-27709476a815; Retry-After=2
+    тіло: {"id":"4ebe8303-f15f-4a82-a28c-27709476a815","kind":"charging.start","session_id":"e93249fd-6d3d-4cc7-9c76-2225115a3b7d","status":"pending","version":1,"result":null,"created_at":"2026-12-25T09:09:58.492999+00:00","updated_at":"2026-12-25T09:09:58.492999+00:00"}
+[PASS] 202, Location: /v1/operations/{op}, Retry-After
+[PASS] операція створена у стані pending, версія 1
+[PASS] повтор із тим самим ключем (через обидва екземпляри) повертає ту саму операцію
+[PASS] інший ключ, поки запуск триває -> 409, другої операції немає — 409 {"type":"https://ev-charging.example/problems/start-in-progress","title":"Start command is in progress","status":409,"detail":"Для цієї сесії вже виконується команда запуску","instance":"/v1/sessions/e93249fd-6d3d-4cc7-9c76-2225115a3b7d/starts"}
+[PASS] стан операції доступний лише власнику: чужа й відсутня -> 404
+[PASS] без ключа -> 400
+    стани, які бачив клієнт під час опитування: running -> succeeded; результат: {'effect_id': 'sta-2a62f2f3ec', 'session_status': 'charging'}
+[PASS] операція дійшла до кінцевого стану, версія зростала
+[PASS] кінцева відповідь без Retry-After
+
+=== О4.2. Таблиця вихідних подій і публікатор (Д4.1: конверт CloudEvents 1.0) ===
+    ua.nure.evcharging.session.created.v1 | domain-events | e93249fd-6d3d-4cc7-9c76-2225115a3b7d | e93249fd-6d3d-4cc7-9c76-2225115a3b7d | 1 | t | d398bb4b-83ec-47f7-b3aa-e2eafe369a40
+    ua.nure.evcharging.charging.requested.v1 | domain-events | e93249fd-6d3d-4cc7-9c76-2225115a3b7d | e93249fd-6d3d-4cc7-9c76-2225115a3b7d | 1 | t | 74e5d544-eb74-4117-87da-a2c40b42c410
+    ua.nure.evcharging.charging.started.v1 | domain-events | e93249fd-6d3d-4cc7-9c76-2225115a3b7d | e93249fd-6d3d-4cc7-9c76-2225115a3b7d | 2 | t | 71e1d49d-9e1a-4590-9406-41bf7d638dbe
+[PASS] події сесії записані в таблицю вихідних подій і опубліковані — ['session.created.v1', 'charging.requested.v1', 'charging.started.v1']
+[PASS] ключ повідомлення — ідентифікатор сутності
+    конверт події: {"id": "74e5d544-eb74-4117-87da-a2c40b42c410", "data": {"kw": 11, "user_id": "u-driver1", "session_id": "e93249fd-6d3d-4cc7-9c76-2225115a3b7d", "station_id": "st-demo", "connector_id": "c-demo-001", "operation_id": "4ebe8303-f15f-4a82-a28c-27709476a815"}, "time": "2026-12-25T09:09:58.494+00:00", "type": "ua.nure.evcharging.charging.requested.v1", "source": "/ev-charging/api", "subject": "e93249fd-6d3d-4cc7-9c76-2225115a3b7d", "specversion": "1.0", "entityversion": 1, "datacontenttype": "application/json"}
+[PASS] подія має стабільний id, тип, ідентифікатор і версію сутності та час (CloudEvents 1.0)
+    повідомлення в Kafka (тема domain-events): ce_id:74e5d544-eb74-4117-87da-a2c40b42c410,ce_type:ua.nure.evcharging.charging.requested.v1,traceparent:00-787a9288984f4e0780be3feb264e0bd0-00f067aa0ba902b7-01	e93249fd-6d3d-4cc7-9c76-2225115a3b7d	{"id": "74e5d544-eb74-4117-87da-a2c40b42c410", "data": {"kw": 11, "user_id": "u-driver1", "session_id": "e93249fd-6d3d-4cc7-9c76-2225…
+[PASS] у брокері подія має той самий id і ключ сутності
+[PASS] запит не надсилає подію в брокер: outbox.sent пише лише publisher
+
+=== Д4.3. Наскрізна траса однієї операції: HTTP -> брокер -> обробник -> DPC -> симулятор ===
+    рядки журналу з trace_id=787a9288984f4e0780be3feb264e0bd0: [('worker', 'worker.operation_done'), ('app-a', 'http.request'), ('publisher', 'outbox.sent'), ('publisher', 'outbox.sent'), ('api', 'http.request'), ('api', 'http.request'), ('api', 'http.request')]
+[PASS] той самий trace_id є в журналах Web API, публікатора, обробника й DPC API
+
+=== О4.3. Обробник: успіх, відхилення за предметним правилом, тимчасова недоступність ===
+    операції за станами: [['failed', '1'], ['succeeded', '8']]
+[PASS] у досліді трапилися і успішна, і відхилена операція — [['failed', '1'], ['succeeded', '8']]
+    успішна: операція 4ebe8303-f15f-4a82-a28c-27709476a815 результат {'effect_id': 'sta-2a62f2f3ec', 'session_status': 'charging'}; сесія [['charging', 't']]; ефекти симулятора {'effects': 1, 'ids': ['sta-2a62f2f3ec'], 'result': 'accepted'}; сповіщення [['charging.started', '1']]
+[PASS] успіх: сесія charging, один зовнішній ефект за ключем операції, одне сповіщення
+    рішення DPC для цієї сесії: {'id': 'e93249fd-6d3d-4cc7-9c76-2225115a3b7d', 'state': 'done', 'reason': None, 'session_id': 'e93249fd-6d3d-4cc7-9c76-2225115a3b7d', 'station_id': 'st-demo', 'kw': 11, 'execution': 'local', 'timing': {'queue_ms': 1.7827639985625865, 'process_ms': 389.9954560001788, 'deliver_ms': 24.949, 'order_ok': True}}
+[PASS] спільний сценарій: потужність для сесії виділив DPC (запит із ключем session_id у стані done)
+    відхилена: операція 11fed9cd-6c2f-471b-a0a2-b429b09495cb результат {'stage': 'controller', 'reason': 'пост не відповідає', 'power_released': True, 'session_status': 'cancelled'}; сесія [['cancelled', 't']]; ефекти симулятора {'effects': 0, 'ids': [], 'result': 'rejected'}; сповіщення [['charging.rejected', '2']]
+[PASS] відхилення контролером: операція failed з причиною, сесію завершено (cancelled), зовнішнього ефекту немає, сповіщення одне
+[PASS] відхилення контролером: виділену DPC потужність повернуто, пост вільний
+[PASS] позначка «обробник — подія» записана для кожної обробленої події
+[PASS] відхилений запуск остаточний для сесії: повторна команда -> 409, водій починає нову сесію — 409 {"type":"https://ev-charging.example/problems/session-not-startable","title":"Session cannot be started","status":409,"detail":"Запустити можна лише сесію у стані held; поточний стан — cancelled","instance":"/v1/sessions/4812cc03-e001-4bf7-8b7d-2f3e76b33033/starts"}
+    DPC, станція st-demo: {'station_id': 'st-demo', 'limit_kw': 6000, 'allocated_kw': 88, 'sessions': 8, 'sessions_kw': 88, 'released_sessions': 1, 'invariant_ok': True}; сума kw сесій у стані charging: 88
+[PASS] потужність, яку показує DPC, дорівнює сумі потужностей сесій, що заряджаються
+
+=== О4.3. Спільний сценарій: DPC відмовляє через ліміт потужності станції (st-night, 300 кВт) ===
+    третя сесія 150 кВт: операція failed {'stage': 'power', 'reason': 'недостатньо вільної потужності станції', 'power_released': False, 'session_status': 'cancelled'}; рішення DPC: {'id': 'b87ca682-9d31-4ebc-87ad-3dd03e20f6ee', 'state': 'rejected', 'reason': 'limit-exceeded', 'session_id': 'b87ca682-9d31-4ebc-87ad-3dd03e20f6ee', 'station_id': 'st-night', 'kw': 150, 'execution': 'local', 'timing': {'queue_ms': 1.5258469993568724, 'process_ms': 806.6182080001454, 'deliver_ms': 26.245, 'order_ok': True}}; сесія і пост: [['cancelled', 'available']]; станція: {'station_id': 'st-night', 'limit_kw': 300, 'allocated_kw': 300, 'sessions': 2, 'sessions_kw': 300, 'released_sessions': 0, 'invariant_ok': True}
+[PASS] операція failed на кроці power, контролер не викликався, сесію завершено, пост вільний
+[PASS] ліміт станції не перевищено: виділено рівно 300 кВт
+    симулятор недоступний 9 с; через 5 с операція: running
+    спроби обробника під час недоступності: [(1, 'HTTP 503', 1.0), (2, 'HTTP 503', 2.0), (3, 'HTTP 503', 4.0), (4, 'HTTP 503', 5.0)]
+[PASS] тимчасова недоступність не є остаточним результатом: операція лишалась running, потім завершилась
+
+=== О4.4. Керована відмова publisher_before_send ===
+    журнал publisher: {'time': '2026-12-25T09:11:23.376+00:00', 'instance': 'publisher', 'event': 'fault.hit', 'place': 'publisher_before_send', 'pid': 1}
+    після перезапуску: події publisher ['fault.hit', 'process.started', 'publisher.connected']; рядок outbox [['1', 't']]; операція failed
+    fault.hit о 2026-12-25T09:11:23.376+00:00; outbox.sent для події 83e36e5f-a12e-49b6-9edd-80e68335824f: ['2026-12-25T09:11:23.677+00:00']
+[PASS] до аварії подію не надіслано; після перезапуску її надіслано один раз, уже після fault.hit
+[PASS] подія збереглась у таблиці, опублікована після перезапуску з тим самим id і оброблена
+[PASS] ефект один, сповіщення одне
+
+=== О4.4. Керована відмова after_external_before_commit ===
+    спроба 1: журнал worker: {'time': '2026-12-25T09:11:31.979+00:00', 'instance': 'worker', 'event': 'fault.hit', 'place': 'after_external_before_commit', 'pid': 1}; операція після аварії: [['running']]; ефекти симулятора: {'effects': 1, 'ids': ['sta-80d2188019'], 'result': 'accepted'}
+    журнал симулятора за ключем операції: [('final', 'accepted'), ('repeat', 'accepted')]
+[PASS] спроба 1: після аварії результат не був зафіксований (операція running)
+[PASS] спроба 1: повторний виклик симулятора з тим самим ключем повернув збережений результат
+[PASS] успішна операція: один зовнішній ефект за GET /effects і одне сповіщення
+    усього за дослід: ефектів у симуляторі 12, успішних операцій 12, ключів із дублями []
+[PASS] на кожен ключ не більше одного ефекту; ефектів стільки ж, скільки успішних операцій
+[PASS] жодна операція не має двох сповіщень
+[PASS] незавершених операцій і неопублікованих подій не лишилось
+
+Підсумок: пройдено 34, не пройдено 0

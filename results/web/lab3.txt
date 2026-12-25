@@ -1,0 +1,67 @@
+
+=== О3.1. Вхід, вихід, строк дії; робота через обидва екземпляри ===
+    POST /v1/auth/login через app-a: 200, token_type=Bearer, expires_at=2026-12-25T10:09:55.978728+00:00
+[PASS] вхід -> 200 і токен зі строком дії
+    GET /v1/me через app-b: 200 {"id":"u-driver1","login":"driver1","name":"Олена Коваль","role":"user","session_expires_at":"2026-12-25T10:09:55.978728+00:00"}
+[PASS] токен, виданий app-a, діє на app-b; /v1/me повертає особу й роль
+[PASS] у базі зберігається лише SHA-256 токена, не сам токен
+[PASS] пароль зберігається як хеш bcrypt — [['$2a$']]
+[PASS] неправильний пароль -> 401 — 401 {"type":"https://ev-charging.example/problems/invalid-credentials","title":"Invalid login or password","status":401,"detail":"Неправильний логін або пароль","instance":"/v1/auth/login"}
+[PASS] невідомий логін дає таку саму відповідь, як і неправильний пароль
+[PASS] без токена -> 401 з WWW-Authenticate — 401 {"type":"https://ev-charging.example/problems/unauthorized","title":"Authentication required","status":401,"detail":"Потрібен заголовок Authorization: Bearer <токен>","instance":"/v1/sessions"}
+[PASS] заголовок X-User-Id більше не приймається
+[PASS] головна операція з X-User-Id без токена -> 401, сесію не створено
+    POST /v1/auth/logout через app-b: 204; потім GET /v1/me через app-a: 401
+[PASS] вихід -> 204 і знищує запис на сервері; старий токен -> 401 на іншому екземплярі
+[PASS] токен після завершення строку дії -> 401 — 401 {"type":"https://ev-charging.example/problems/unauthorized","title":"Authentication required","status":401,"detail":"Токен недійсний, відкликаний або його строк дії минув","instance":"/v1/me"}
+
+=== О3.2. Доступ до об'єктів: чужий і відсутній об'єкт — однаковий 404 ===
+    чужа сесія:    404 {"type":"https://ev-charging.example/problems/session-not-found","title":"Charge session not found","status":404,"detail":"Сесії з таким ідентифікатором немає","instance":"/v1/sessions/113691cc-6d63-416f-998f-696a1074bd4b"}
+    відсутня сесія: 404 {"type":"https://ev-charging.example/problems/session-not-found","title":"Charge session not found","status":404,"detail":"Сесії з таким ідентифікатором немає","instance":"/v1/sessions/00000000-0000-0000-0000-000000000000"}
+[PASS] GET чужої та відсутньої сесії: однаковий 404 (різниться лише instance)
+[PASS] PATCH чужої сесії -> такий самий 404, як для відсутньої
+[PASS] cancel чужої сесії -> такий самий 404, як для відсутньої
+[PASS] starts чужої сесії -> такий самий 404, як для відсутньої
+[PASS] чужу сесію не змінено
+[PASS] у списку іншого водія чужих сесій немає — у списку driver2: []
+[PASS] персонал теж не читає чужі сесії через маршрути водія
+
+=== О3.2. Недозволена зміна полів власника, стану та версії -> 422 ===
+[PASS] PATCH {'status': 'charging'} -> 422
+[PASS] PATCH {'user_id': 'u-driver2'} -> 422
+[PASS] PATCH {'version': 10} -> 422
+[PASS] PATCH {'target_percent': 80, 'status': 'finished'} -> 422
+[PASS] PATCH {'connector_id': 'c-night-2'} -> 422
+[PASS] PATCH {'cost_minor': 0} -> 422
+[PASS] об'єкт після заборонених змін не змінився — [['u-driver1', 'held', '1', '']]
+
+=== О3.2. Функція персоналу: вивести пост на обслуговування ===
+    водій: 403 {"type":"https://ev-charging.example/problems/forbidden","title":"Staff role required","status":403,"detail":"Ця дія доступна лише персоналу станції","instance":"/v1/connectors/c-service-demo/service"}
+[PASS] роль user -> 403
+[PASS] без токена -> 401
+    оператор: 200 {"id":"c-service-demo","station_id":"st-night","max_kw":50,"status":"service"}
+[PASS] роль staff -> 200, пост у стані service
+[PASS] на виведеному посту нову сесію почати не можна (409) — 409 {"type":"https://ev-charging.example/problems/connector-unavailable","title":"Connector is not available","status":409,"detail":"Пост зайнятий іншою сесією або виведений на обслуговування","instance":"/v1/sessions"}
+[PASS] зайнятий пост вивести не можна (409) — 409 {"type":"https://ev-charging.example/problems/connector-occupied","title":"Connector is occupied","status":409,"detail":"На посту є активна сесія; вивести його на обслуговування зараз не можна","instance":"/v1/connectors/c-night-1/service"}
+[PASS] оператор повертає пост у роботу
+[PASS] невідомий пост -> 404
+[PASS] перемикання прапорця функції (ЛР6) теж лише для staff: 403
+
+=== О3.3. CORS і запити зі стороннього походження ===
+    preflight з http://localhost:8081: 204, ACAO=http://localhost:8081, methods=GET, POST, PATCH, PUT, DELETE, OPTIONS, headers=Authorization, Content-Type, Idempotency-Key, If-Match, Traceparent, X-Request-ID
+[PASS] preflight із походження клієнта -> 204, дозволено саме це походження (не *)
+[PASS] облікові дані через cookie не дозволяються (токен лише в заголовку)
+    preflight з http://localhost:8082: 403 {"type":"https://ev-charging.example/problems/origin-not-allowed","title":"Origin is not allowed","status":403,"detail":"Запити з цього походження не приймаються","instance":"/v1/sessions"}; ACAO=None
+[PASS] preflight зі стороннього походження -> 403 без Access-Control-Allow-Origin
+[PASS] дозволений сценарій: POST із походження клієнта -> 201 з ACAO
+    POST зі стороннього походження з чинним токеном: 403 {"type":"https://ev-charging.example/problems/origin-not-allowed","title":"Origin is not allowed","status":403,"detail":"Запити з цього походження не приймаються","instance":"/v1/sessions"}
+[PASS] заборонений сценарій: POST зі стороннього походження -> 403 ДО виконання дії
+[PASS] Sec-Fetch-Site: cross-site без дозволеного Origin -> 403
+[PASS] GET зі стороннього походження: Origin не віддзеркалюється, браузер не дасть прочитати відповідь
+[PASS] запит не з браузера (без Origin) працює: CORS — це правило для браузерів, а не автентифікація
+
+=== Журнал не містить паролів і токенів ===
+[PASS] токенів і паролів у журналах app-a, app-b, nginx немає
+    рядок журналу про відхилений сторонній запит: {'time': '2026-12-25T09:09:56.962+00:00', 'instance': 'app-b', 'event': 'http.request', 'request_id': 'dbc29e353d7d15ab6ad452490f3322e5', 'method': 'POST', 'route': 'unmatched', 'status': 403, 'duration_ms': 0.1}
+
+Підсумок: пройдено 42, не пройдено 0

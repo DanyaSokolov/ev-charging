@@ -1,0 +1,10 @@
+10:01:10.948  owner coordinator-b  create_revision 2  lease 7587899808663941127  ttl 4
+10:01:18.688  owner coordinator-a  create_revision 4  lease 7587899808663941654  ttl 4
+10:01:27.163  NO OWNER
+10:01:27.345  owner coordinator-b  create_revision 6  lease 7587899808663942060  ttl 4  (no owner for 0.18 s)
+10:01:36.185  owner coordinator-a  create_revision 8  lease 7587899808663942479  ttl 4
+10:01:44.676  NO OWNER
+10:01:44.792  owner coordinator-b  create_revision 10  lease 7587899808663942883  ttl 4  (no owner for 0.12 s)
+10:01:53.152  NO OWNER
+10:01:53.216  owner coordinator-a  create_revision 12  lease 7587899808663943277  ttl 4  (no owner for 0.06 s)
+10:01:58.132  owner coordinator-b  create_revision 14  lease 7587899808663943454  ttl 4

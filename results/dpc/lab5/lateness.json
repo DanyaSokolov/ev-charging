@@ -1,0 +1,115 @@
+{
+  "recorded_at": "2026-12-25T08:58:06+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      2.73,
+      3.12,
+      3.48
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О5.3",
+  "parameters": {
+    "file": "late.jsonl",
+    "pace_ms": 500,
+    "partitions": 1,
+    "scenario": {
+      "late_share": 0.06,
+      "late_minutes": [
+        1,
+        5
+      ]
+    }
+  },
+  "runs": [
+    {
+      "watermark_minutes": 1,
+      "sent": {
+        "file": "late.jsonl",
+        "pace_ms": 500,
+        "seconds": 137.4,
+        "result": "queued 271; acknowledged 271; pending 0; errors 0"
+      },
+      "progress": {
+        "run_id": "late-wm1",
+        "batches": 137,
+        "input_rows": 271,
+        "watermark": "2026-12-01T10:59:00.000Z",
+        "max_event": "2026-12-01T11:00:00.000Z",
+        "dropped_late": 0,
+        "dropped_duplicates": 0
+      },
+      "micro_batches": 137,
+      "late_events_total": 12,
+      "late_events_with_zero_power": 5,
+      "late_events_counted": 0,
+      "late_events_lost": 7,
+      "lost_lateness_minutes": [
+        1.0,
+        1.0,
+        3.0,
+        3.0,
+        4.0,
+        4.0,
+        4.0
+      ],
+      "counted_lateness_minutes": [],
+      "dropped_by_watermark_metric": 0,
+      "windows_different_from_complete": 32,
+      "event_time_delay_of_result_min": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0,
+        "windows": 84
+      }
+    },
+    {
+      "watermark_minutes": 3,
+      "sent": {
+        "file": "late.jsonl",
+        "pace_ms": 500,
+        "seconds": 137.5,
+        "result": "queued 271; acknowledged 271; pending 0; errors 0"
+      },
+      "progress": {
+        "run_id": "late-wm3",
+        "batches": 137,
+        "input_rows": 271,
+        "watermark": "2026-12-01T10:57:00.000Z",
+        "max_event": "2026-12-01T11:00:00.000Z",
+        "dropped_late": 0,
+        "dropped_duplicates": 0
+      },
+      "micro_batches": 137,
+      "late_events_total": 12,
+      "late_events_with_zero_power": 5,
+      "late_events_counted": 2,
+      "late_events_lost": 5,
+      "lost_lateness_minutes": [
+        3.0,
+        3.0,
+        4.0,
+        4.0,
+        4.0
+      ],
+      "counted_lateness_minutes": [
+        1.0,
+        1.0
+      ],
+      "dropped_by_watermark_metric": 0,
+      "windows_different_from_complete": 22,
+      "event_time_delay_of_result_min": {
+        "mean": 3.0,
+        "min": 3.0,
+        "max": 3.0,
+        "windows": 78
+      }
+    }
+  ],
+  "ok": true
+}

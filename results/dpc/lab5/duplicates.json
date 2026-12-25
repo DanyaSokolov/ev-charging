@@ -1,0 +1,138 @@
+{
+  "recorded_at": "2026-12-25T08:52:34+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.58,
+      3.95,
+      3.86
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О5.1",
+  "parameters": {
+    "watermark_minutes": 2,
+    "copies_in_scenario": 30,
+    "dedup_horizon": "the watermark delay (dropDuplicatesWithinWatermark by event_id)"
+  },
+  "runs": {
+    "dedup_on": {
+      "sent": {
+        "file": "duplicates.jsonl",
+        "pace_ms": 20,
+        "seconds": 7.9,
+        "result": "queued 301; acknowledged 301; pending 0; errors 0"
+      },
+      "progress": {
+        "run_id": "main",
+        "batches": 6,
+        "input_rows": 301,
+        "watermark": "2026-12-01T10:58:00.000Z",
+        "max_event": "2026-12-01T11:00:00.000Z",
+        "dropped_late": 0,
+        "dropped_duplicates": 30
+      },
+      "panel_vs_base_without_duplicates": {
+        "left_windows": 102,
+        "right_windows": 102,
+        "only_left": 0,
+        "only_right": 0,
+        "different_values": 0,
+        "examples": [],
+        "equal": true
+      },
+      "panel_vs_batch_same_rule": {
+        "left_windows": 102,
+        "right_windows": 102,
+        "only_left": 0,
+        "only_right": 0,
+        "different_values": 0,
+        "examples": [],
+        "equal": true
+      }
+    },
+    "dedup_off": {
+      "sent": {
+        "file": "duplicates.jsonl",
+        "pace_ms": 20,
+        "seconds": 12.2,
+        "result": "queued 301; acknowledged 301; pending 0; errors 0"
+      },
+      "progress": {
+        "run_id": "main",
+        "batches": 3,
+        "input_rows": 301,
+        "watermark": "2026-12-01T10:58:00.000Z",
+        "max_event": "2026-12-01T11:00:00.000Z",
+        "dropped_late": 0,
+        "dropped_duplicates": 0
+      },
+      "panel_vs_base_without_duplicates": {
+        "left_windows": 102,
+        "right_windows": 102,
+        "only_left": 0,
+        "only_right": 0,
+        "different_values": 30,
+        "examples": [
+          {
+            "key": [
+              "st-city",
+              "2026-12-01T09:56:00.000Z"
+            ],
+            "left": [
+              10.0,
+              1
+            ],
+            "right": [
+              5.0,
+              1
+            ]
+          },
+          {
+            "key": [
+              "st-city",
+              "2026-12-01T09:57:00.000Z"
+            ],
+            "left": [
+              7.25,
+              2
+            ],
+            "right": [
+              4.75,
+              2
+            ]
+          },
+          {
+            "key": [
+              "st-city",
+              "2026-12-01T09:58:00.000Z"
+            ],
+            "left": [
+              4.833333333333333,
+              3
+            ],
+            "right": [
+              3.1666666666666665,
+              3
+            ]
+          }
+        ],
+        "equal": false
+      },
+      "panel_vs_batch_same_rule": {
+        "left_windows": 102,
+        "right_windows": 102,
+        "only_left": 0,
+        "only_right": 0,
+        "different_values": 0,
+        "examples": [],
+        "equal": true
+      }
+    }
+  },
+  "ok": true
+}

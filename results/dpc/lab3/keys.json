@@ -1,0 +1,68 @@
+{
+  "recorded_at": "2026-12-25T08:42:14+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.24,
+      3.17,
+      3.62
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "Д3.3",
+  "first": [
+    202,
+    {
+      "id": "keyc003cb",
+      "state": "queued",
+      "reason": null
+    },
+    null
+  ],
+  "final_state": "done",
+  "repeat_same_key_same_body": [
+    202,
+    {
+      "id": "keyc003cb",
+      "state": "done",
+      "reason": null
+    },
+    "true"
+  ],
+  "same_key_other_body": [
+    409,
+    {
+      "type": "https://ev-charging.example/problems/idempotency-conflict",
+      "title": "Idempotency-Key was used with another body",
+      "status": 409,
+      "instance": "/v1/session-starts"
+    },
+    null
+  ],
+  "concurrent_8_statuses": [
+    202,
+    202,
+    202,
+    202,
+    202,
+    202,
+    202,
+    202
+  ],
+  "concurrent_8_new_acceptances": 1,
+  "stored_requests": 2,
+  "station": {
+    "station_id": "st-city",
+    "limit_kw": 150,
+    "allocated_kw": 80,
+    "sessions": 2,
+    "sessions_kw": 80,
+    "released_sessions": 0,
+    "invariant_ok": true
+  },
+  "ok": true
+}

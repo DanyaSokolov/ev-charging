@@ -1,0 +1,65 @@
+{
+  "recorded_at": "2026-12-25T08:40:55+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.63,
+      3.21,
+      3.67
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "Д2.5",
+    "Д2.6"
+  ],
+  "histogram": {
+    "sessions": 400000,
+    "bins": 44,
+    "equal_1_vs_4_processes": true,
+    "total": 400000,
+    "wall_s": {
+      "1": 0.2839,
+      "4": 0.2075
+    },
+    "first_bins": {
+      "0-10": 145074,
+      "10-20": 59691,
+      "20-30": 29898,
+      "30-40": 21012,
+      "40-50": 17455,
+      "50-60": 11439
+    }
+  },
+  "cancel": {
+    "n": 400000000,
+    "workers": 4,
+    "active_parts_before_cancel": 4,
+    "zero_active_parts_after_s": 0.05,
+    "server_stopped_after_s": 0.027,
+    "final_state": "cancelled",
+    "result": null,
+    "samples": [
+      [
+        0.003,
+        4,
+        "running"
+      ],
+      [
+        0.028,
+        2,
+        "running"
+      ],
+      [
+        0.05,
+        0,
+        "cancelled"
+      ]
+    ]
+  },
+  "ok": true
+}

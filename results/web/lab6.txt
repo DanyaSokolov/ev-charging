@@ -1,0 +1,105 @@
+
+=== Початковий стан: попередня версія (образ ev-charging-joint:v1) на вже розширеній схемі ===
+    версії екземплярів: {'app-a': '1', 'app-b': '1'}; міграції: ['001', '002', '003', '004', '005', '006', '007', '008', '900']
+[PASS] обидва екземпляри — версія 1, міграцію розширення 008 уже застосовано
+    сесія, завершена версією 1: energy_kwh=0.024, cost={'amount_minor': 23, 'currency': 'UAH'}, поля pricing у відповіді немає: True
+[PASS] версія 1 працює на розширеній схемі: вартість за єдиною ціною, нових полів не пише
+[PASS] [сервер v1] клієнт v1, крок stations: GET /v1/stations -> 200
+[PASS] [сервер v1] клієнт v1, крок list: GET /v1/sessions?limit=5 -> 200
+[PASS] [сервер v1] клієнт v1, крок create: POST /v1/sessions -> 201
+[PASS] [сервер v1] клієнт v1, крок repeat: POST /v1/sessions -> 201
+[PASS] [сервер v1] клієнт v1, крок read: GET /v1/sessions/{session} -> 200
+[PASS] [сервер v1] клієнт v1, крок target: PATCH /v1/sessions/{session} -> 200
+[PASS] [сервер v1] клієнт v1, крок stop: POST /v1/sessions/{session}/cancel -> 200
+[PASS] [сервер v1] клієнт v1, крок stop-again: POST /v1/sessions/{session}/cancel -> 200
+[PASS] клієнт v1 проти сервера v1 (еталон)
+
+=== О6.1. Заповнення нових даних порціями, поки працює версія 1 ===
+    batch: 2 station(s), total 2
+    batch: 2 station(s), total 4
+    batch: 2 station(s), total 6
+    batch: 2 station(s), total 8
+    batch: 2 station(s), total 10
+    backfilled 10 station(s); stations without a full-day tariff: 0
+[PASS] кожна станція отримала період 0–24 зі своєю єдиною ціною; порції по 2 станції
+[PASS] повторний запуск нічого не змінює (ідемпотентний)
+
+=== О6.4. Поступове оновлення v1 -> v2 під навантаженням ===
+    rolling update to image tag v2: app-a app-b | replacing app-a |  Container ev-charging-joint-app-a-1 Recreate  |  Container ev-charging-joint-app-a-1 Recreated  |  Container ev-charging-joint-app-a-1 Starting  |  Container ev-charging-joint-app-a-1 Started  |   app-a is ready | replacing app-b |  Container ev-charging-joint-app-b-1 Recreate  |  Container ev-charging-joint-app-b-1 Recreated  |  Container ev-charging-joint-app-b-1 Starting  |  Container ev-charging-joint-app-b-1 Started  |   app-b is ready | done: app-a app-b replaced
+    rolling update to image tag v2: worker gateway-a gateway-b | replacing worker |  Container ev-charging-joint-worker-1 Recreate  |  Container ev-charging-joint-worker-1 Recreated  |  Container ev-charging-joint-worker-1 Starting  |  Container ev-charging-joint-worker-1 Started  | replacing gateway-a |  Container ev-charging-joint-gateway-a-1 Recreate  |  Container ev-charging-joint-gateway-a-1 Recreated  |  Container ev-charging-joint-gateway-a-1 Starting  |  Container ev-charging-joint-gateway-a-1 Started  |   gateway-a is ready | replacing gateway-b |  Container ev-charging-joint-gateway-b-1 Recreate  |  Container ev-charging-joint-gateway-b-1 Recreated  |  Container ev-charging-joint-gateway-b-1 Starting  |  Container ev-charging-joint-gateway-b-1 Started  |   gateway-b is ready | done: worker gateway-a gateway-b replaced
+    навантаження (tools/workload/run.py, сценарій load_scenario.py): {"requests": 2664, "by_status": {"200": 1998, "201": 666}, "scenarios": {"passed": 666}, "skipped_starts": 0, "latency_s": {"p50": 0.003418416999920737, "p95": 0.006042334000085248, "p99": 0.008362541000678902}, "health_by_version": {"1": 56, "2": 212}, "technical_errors": 0, "technical_error_share_percent": 0.0, "domain_refusals": 0}
+[PASS] під час оновлення відповідали обидві версії, запитів без відповіді не було — {'1': 56, '2': 212}
+[PASS] частка технічних помилок не перевищує 0,5 % — 0 з 2664 запитів = 0.0 %; відмов за предметними правилами 0
+[PASS] після оновлення обидва екземпляри — версія 2 — {'app-a': '2', 'app-b': '2'}
+    клієнт сповіщень під час оновлення шлюзів: закриття з кодами [1012, 1000], перепідключень 1, застосовано [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[PASS] шлюзи закривали з'єднання кодом 1012; клієнт відновив сповіщення без пропусків і дублів — очікувалось [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+=== О6.1. Нова версія з вимкненим прапорцем поводиться як попередня (перехідний режим) ===
+    прапорці: [{'name': 'tod_tariff', 'enabled': False, 'updated_at': '2026-12-25T08:25:40.950823+00:00'}]; сесія: pricing=flat, cost={'amount_minor': 12, 'currency': 'UAH'}; подія: ua.nure.evcharging.charging.finished.v1
+[PASS] прапорець tod_tariff вимкнено: єдина ціна, подія схеми v1
+
+=== О6.1. Увімкнення нової поведінки прапорцем після перевірки даних ===
+    оператор задає тариф st-night: 200 [{'start_hour': 0, 'end_hour': 10, 'price_minor_per_kwh': 950}, {'start_hour': 10, 'end_hour': 11, 'price_minor_per_kwh': 400}, {'start_hour': 11, 'end_hour': 24, 'price_minor_per_kwh': 950}]
+[PASS] тариф прийнято (покриває 0–24)
+[PASS] тариф із проміжком відхилено (422), попередній тариф не зачеплено — 422 {"type":"https://ev-charging.example/problems/invalid-request","title":"Invalid request data","status":422,"detail":"Періоди мають покривати години 0–24 без проміжків і перетинів","instance":"/v1/stations/st-night/tariff","errors":[{"field":"body.periods","message":"must cover hours 0..24 exactly on…
+[PASS] перевірка даних перед увімкненням: станцій без повного тарифу немає
+[PASS] водій перемкнути прапорець не може (403)
+[PASS] оператор вмикає прапорець tod_tariff — 200 {"name":"tod_tariff","enabled":true}
+    сесія через межу тарифу (started_at зсунуто назад на тестових даних): energy_kwh=22.836, cost={'amount_minor': 13444, 'currency': 'UAH'}, pricing=tod
+      частина: {'to': '2026-12-25T11:00:00+02:00', 'from': '2026-12-25T10:30:00+02:00', 'energy_kwh': '15.000', 'amount_minor': 6000, 'price_minor_per_kwh': 400}
+      частина: {'to': '2026-12-25T11:15:40.339993+02:00', 'from': '2026-12-25T11:00:00+02:00', 'energy_kwh': '7.836', 'amount_minor': 7444, 'price_minor_per_kwh': 950}
+[PASS] сесію поділено на дві частини рівно на межі тарифу; інтервали [початок, кінець) стикуються
+[PASS] перша частина: 30 хв × 30 кВт = 15.000 кВт·год за нічною ціною = 6000 коп.
+[PASS] кожна частина округлена до копійки, сума дорівнює сумі частин (незалежний перерахунок у досліді)
+[PASS] моменти подано в ISO 8601 у зоні станції
+    подія: ua.nure.evcharging.charging.finished.v2, data.pricing=tod, частин у події: 2
+[PASS] нова поведінка публікує подію схеми v2, обробник v2 додає розбивку до сповіщення
+[PASS] станція з тарифом 0–24 після заповнення: вартість та сама, що за єдиною ціною
+
+=== О6.2. Сумісність: клієнт попередньої версії та подія попередньої схеми ===
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок stations: GET /v1/stations -> 200
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок list: GET /v1/sessions?limit=5 -> 200
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок create: POST /v1/sessions -> 201
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок repeat: POST /v1/sessions -> 201
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок read: GET /v1/sessions/{session} -> 200
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок target: PATCH /v1/sessions/{session} -> 200
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок stop: POST /v1/sessions/{session}/cancel -> 200
+[PASS] [сервер v2, tod_tariff=on] клієнт v1, крок stop-again: POST /v1/sessions/{session}/cancel -> 200
+[PASS] клієнт v1 проти сервера v2 з увімкненим прапорцем
+    подія v1 з файла docs/events/charging.finished.v1.json -> сповіщення: {'cost': {'currency': 'UAH', 'amount_minor': 11875}, 'text': 'Сесію завершено', 'energy_kwh': '12.500', 'session_id': 'fixture-f1160498'}
+[PASS] подію схеми v1 оброблено новим обробником: сповіщення без розбивки
+
+=== О6.1. Повернення попередньої поведінки й попередньої версії до межі (до міграції скорочення) ===
+    прапорець вимкнено: pricing=flat, частин 1, cost={'amount_minor': 21822, 'currency': 'UAH'}
+[PASS] крок 1 повернення — прапорець: знову єдина ціна, подія v1
+    крок 2 повернення — образ v1: версії {'app-a': '1', 'app-b': '1'}
+[PASS] версія 1 читає дані, записані версією 2: сесія з тарифом за годинами зберегла свою вартість
+[PASS] [сервер v1 після повернення] клієнт v1, крок stations: GET /v1/stations -> 200
+[PASS] [сервер v1 після повернення] клієнт v1, крок list: GET /v1/sessions?limit=5 -> 200
+[PASS] [сервер v1 після повернення] клієнт v1, крок create: POST /v1/sessions -> 201
+[PASS] [сервер v1 після повернення] клієнт v1, крок repeat: POST /v1/sessions -> 201
+[PASS] [сервер v1 після повернення] клієнт v1, крок read: GET /v1/sessions/{session} -> 200
+[PASS] [сервер v1 після повернення] клієнт v1, крок target: PATCH /v1/sessions/{session} -> 200
+[PASS] [сервер v1 після повернення] клієнт v1, крок stop: POST /v1/sessions/{session}/cancel -> 200
+[PASS] [сервер v1 після повернення] клієнт v1, крок stop-again: POST /v1/sessions/{session}/cancel -> 200
+[PASS] клієнт v1 проти сервера v1 після повернення
+[PASS] версія 1 після повернення завершує сесії за єдиною ціною
+[PASS] подію схеми v2 обробник v1 пропускає без сповіщення (тому прапорець вимикають ДО повернення образу)
+    стан даних після повернення: періодів тарифу 12, сесій із pricing='tod' 2, стовпець station.price_minor_per_kwh на місці: True
+[PASS] повернення нічого не знищило: нові таблиці й записи лишились, старий стовпець ціни на місці
+[PASS] стенд повернуто до версії 2 (прапорець вимкнено)
+
+=== О6.3. Готовність і коректне завершення екземпляра API ===
+    GET app-a/ready після SIGTERM (секунди від сигналу): [(0.0, '200'), (0.2, '503'), (3.3, "з'єднання відхилено")]
+    запит, що вже виконувався в app-a (чекав блокування рядка): {'status': 201, 'instance': 'app-a', 'seconds': 4.3}
+    журнал app-a: [('09:16:27.143', 'shutdown.signal', ''), ('09:16:30.144', 'shutdown.listener_closed', ''), ('09:16:30.739', 'http.request', 201), ('09:16:30.828', 'app.stopped', '')]
+[PASS] /ready після сигналу повертає 503, потім процес перестає приймати з'єднання
+[PASS] розпочатий запит завершився успішно (201 від app-a) уже ПІСЛЯ закриття слухача
+[PASS] нові запити через nginx під час завершення app-a обслужив app-b без помилок — 23 запитів, статуси ['201']
+
+=== О6.3. Обробник підтверджує лише зафіксовані результати ===
+    журнал worker після SIGTERM: [('worker.stopping', 'current message is not acknowledged and will be delivered again'), ('process.stopped', '')]
+[PASS] обробник зупинився, не підтвердивши незавершене повідомлення; операція лишилась running
+[PASS] після запуску повідомлення доставлено знову й оброблено: один ефект, одне сповіщення — операція succeeded, ефектів 1
+
+Підсумок: пройдено 59, не пройдено 0

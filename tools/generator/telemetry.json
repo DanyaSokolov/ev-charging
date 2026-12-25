@@ -1,0 +1,23 @@
+{
+  "seed": 19,
+  "start": "2026-12-01T10:00:00+00:00",
+  "minutes": 30,
+  "rate_per_minute": 9,
+  "window_minutes": 5,
+  "id_field": "event_id",
+  "time_field": "event_time",
+  "fields": {
+    "station_id": {"kind": "custom", "function": "station_id"},
+    "post_id": {"kind": "custom", "function": "post_id"},
+    "power_kw": {"kind": "custom", "function": "power_kw"}
+  },
+  "scenarios": {
+    "normal": {},
+    "duplicates": {"duplicate_share": 0.1},
+    "late": {"late_share": 0.06, "late_minutes": [1, 5]}
+  },
+  "tick": {
+    "after_minutes": 30,
+    "fields": {"station_id": "tick", "post_id": "tick", "power_kw": 0.0}
+  }
+}

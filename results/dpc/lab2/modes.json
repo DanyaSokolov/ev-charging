@@ -1,0 +1,140 @@
+{
+  "recorded_at": "2026-12-25T08:40:52+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.42,
+      3.16,
+      3.66
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О2.4",
+  "parameters": {
+    "n": 400000,
+    "workers": 4,
+    "method": "midpoint",
+    "sync_every": 1,
+    "shared": "multiprocessing RawValue('d') in shared memory; lock: multiprocessing.Lock"
+  },
+  "rows": [
+    {
+      "mode": "none",
+      "attempt": 1,
+      "workers": 4,
+      "value": 58.60063791819522,
+      "reference": 82.39592165010824,
+      "error": 23.795283731913017,
+      "relative_error": 0.2887920088200356,
+      "within_tolerance": false,
+      "wall_s": 0.102582,
+      "lost_share": 0.28879200882003553
+    },
+    {
+      "mode": "lock",
+      "attempt": 1,
+      "workers": 4,
+      "value": 82.39592165003945,
+      "reference": 82.39592165010824,
+      "error": 6.87805368215777e-11,
+      "relative_error": 8.347565685793545e-13,
+      "within_tolerance": true,
+      "wall_s": 0.197731,
+      "lost_share": 8.347766922156552e-13
+    },
+    {
+      "mode": "local",
+      "attempt": 1,
+      "workers": 4,
+      "value": 82.39592165003837,
+      "reference": 82.39592165010824,
+      "error": 6.986056177993305e-11,
+      "relative_error": 8.478643163504353e-13,
+      "within_tolerance": true,
+      "wall_s": 0.074238,
+      "lost_share": 8.47877323906232e-13
+    },
+    {
+      "mode": "none",
+      "attempt": 2,
+      "workers": 4,
+      "value": 53.91816673297097,
+      "reference": 82.39592165010824,
+      "error": 28.47775491713727,
+      "relative_error": 0.34562092815791523,
+      "within_tolerance": false,
+      "wall_s": 0.086321,
+      "lost_share": 0.34562092815791523
+    },
+    {
+      "mode": "lock",
+      "attempt": 2,
+      "workers": 4,
+      "value": 82.39592165003998,
+      "reference": 82.39592165010824,
+      "error": 6.825473519711522e-11,
+      "relative_error": 8.283751650592231e-13,
+      "within_tolerance": true,
+      "wall_s": 0.201994,
+      "lost_share": 8.283373986728293e-13
+    },
+    {
+      "mode": "local",
+      "attempt": 2,
+      "workers": 4,
+      "value": 82.39592165003837,
+      "reference": 82.39592165010824,
+      "error": 6.986056177993305e-11,
+      "relative_error": 8.478643163504353e-13,
+      "within_tolerance": true,
+      "wall_s": 0.074672,
+      "lost_share": 8.47877323906232e-13
+    },
+    {
+      "mode": "none",
+      "attempt": 3,
+      "workers": 4,
+      "value": 50.90296397155035,
+      "reference": 82.39592165010824,
+      "error": 31.492957678557886,
+      "relative_error": 0.3822150058869633,
+      "within_tolerance": false,
+      "wall_s": 0.086726,
+      "lost_share": 0.38221500588696333
+    },
+    {
+      "mode": "lock",
+      "attempt": 3,
+      "workers": 4,
+      "value": 82.39592165003947,
+      "reference": 82.39592165010824,
+      "error": 6.87663259668625e-11,
+      "relative_error": 8.345840982139456e-13,
+      "within_tolerance": true,
+      "wall_s": 0.18923,
+      "lost_share": 8.345546476107302e-13
+    },
+    {
+      "mode": "local",
+      "attempt": 3,
+      "workers": 4,
+      "value": 82.39592165003837,
+      "reference": 82.39592165010824,
+      "error": 6.986056177993305e-11,
+      "relative_error": 8.478643163504353e-13,
+      "within_tolerance": true,
+      "wall_s": 0.074038,
+      "lost_share": 8.47877323906232e-13
+    }
+  ],
+  "one_process_without_sync": {
+    "value": 82.39592165003911,
+    "error": 6.912159733474255e-11,
+    "within_tolerance": true
+  },
+  "ok": true
+}

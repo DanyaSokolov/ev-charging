@@ -1,0 +1,97 @@
+{
+  "recorded_at": "2026-12-25T08:45:48+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      4.41,
+      3.54,
+      3.65
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О4.2",
+    "О4.3",
+    "Д4.3"
+  ],
+  "dataset": "small",
+  "run": "20261225-084539-65e3e6",
+  "job": {
+    "run": "20261225-084539-65e3e6",
+    "state": "done",
+    "dataset": "small",
+    "options": {
+      "dataset": "small",
+      "publish": true
+    },
+    "seconds": 8.6,
+    "log": null
+  },
+  "published_before": "20261225-084530-6fcb40",
+  "published_during_job": "20261225-084530-6fcb40",
+  "job_state_during": "running",
+  "rows_during_job": 384,
+  "published_after": "20261225-084539-65e3e6",
+  "comparison": {
+    "report_groups": 384,
+    "reference_groups": 384,
+    "only_in_report": 0,
+    "only_in_reference": 0,
+    "mismatched_groups": 0,
+    "examples": [],
+    "totals_report": {
+      "sessions": 5000,
+      "energy_wh": 200625202,
+      "amount_minor": 263562116
+    },
+    "totals_reference": {
+      "sessions": 5000,
+      "energy_wh": 200625202,
+      "amount_minor": 263562116
+    },
+    "average_tolerance": 1e-09,
+    "equal": true,
+    "dataset": "small",
+    "run": "20261225-084539-65e3e6"
+  },
+  "first_rows": [
+    {
+      "station_id": "st-001",
+      "zone": "suburb",
+      "hour": "2026-11-01T00:00:00Z",
+      "sessions": 9,
+      "energy_wh": 112226,
+      "amount_minor": 101000,
+      "minutes": 879,
+      "avg_kwh": 12.469555555555555,
+      "avg_minutes": 97.66666666666667
+    },
+    {
+      "station_id": "st-001",
+      "zone": "suburb",
+      "hour": "2026-11-01T01:00:00Z",
+      "sessions": 11,
+      "energy_wh": 320582,
+      "amount_minor": 288521,
+      "minutes": 1351,
+      "avg_kwh": 29.14381818181818,
+      "avg_minutes": 122.81818181818181
+    },
+    {
+      "station_id": "st-001",
+      "zone": "suburb",
+      "hour": "2026-11-01T02:00:00Z",
+      "sessions": 12,
+      "energy_wh": 240250,
+      "amount_minor": 216219,
+      "minutes": 1101,
+      "avg_kwh": 20.020833333333332,
+      "avg_minutes": 91.75
+    }
+  ],
+  "ok": true
+}

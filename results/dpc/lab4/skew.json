@@ -1,0 +1,1760 @@
+{
+  "recorded_at": "2026-12-25T08:48:04+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      4.82,
+      4.0,
+      3.82
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О4.4",
+    "Д4.2"
+  ],
+  "variants": {
+    "sort_merge_no_aqe": {
+      "aqe": "off",
+      "broadcast": "-1",
+      "partitions": 8
+    },
+    "sort_merge_aqe_skew_join": {
+      "aqe": "on",
+      "broadcast": "-1",
+      "partitions": 8,
+      "skew_threshold": "2m",
+      "advisory": "4m"
+    },
+    "sort_merge_aqe_skew_join_forced": {
+      "aqe": "on",
+      "broadcast": "-1",
+      "partitions": 8,
+      "skew_threshold": "2m",
+      "advisory": "4m",
+      "force_skew": true
+    },
+    "broadcast_no_aqe": {
+      "aqe": "off",
+      "broadcast": "10m",
+      "partitions": 8
+    }
+  },
+  "median_job_seconds": {
+    "sort_merge_no_aqe": 8.37,
+    "sort_merge_aqe_skew_join": 8.4,
+    "sort_merge_aqe_skew_join_forced": 8.87,
+    "broadcast_no_aqe": 7.48
+  },
+  "runs": [
+    {
+      "variant": "sort_merge_no_aqe",
+      "attempt": 1,
+      "run": "20261225-084551-592272",
+      "state": "done",
+      "job_seconds": 8.23,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 342,
+          "duration_ms_median": 342,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            342
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 24,
+          "duration_ms_median": 24,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            24
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1315,
+          "duration_ms_median": 958,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1315,
+            958,
+            1308,
+            933
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 101,
+          "duration_ms_median": 101,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            101
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 4,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 2546,
+          "duration_ms_median": 1109.0,
+          "records_max": 920646,
+          "records_median": 164974.5,
+          "records_sorted": [
+            920646,
+            198561,
+            176273,
+            176114,
+            153835,
+            132449,
+            132149,
+            110033
+          ],
+          "durations_of_largest": [
+            2546,
+            583,
+            328,
+            577
+          ],
+          "shuffle_read_records": 2000060,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_aqe_skew_join",
+      "attempt": 1,
+      "run": "20261225-084602-e4097c",
+      "state": "done",
+      "job_seconds": 7.96,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 327,
+          "duration_ms_median": 327,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            327
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 31,
+          "duration_ms_median": 31,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            31
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1397,
+          "duration_ms_median": 1049,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1397,
+            1017,
+            1387,
+            1049
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 128,
+          "duration_ms_median": 128,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            128
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 6,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 2101,
+          "duration_ms_median": 981.0,
+          "records_max": 920646,
+          "records_median": 164974.5,
+          "records_sorted": [
+            920646,
+            198561,
+            176273,
+            176114,
+            153835,
+            132449,
+            132149,
+            110033
+          ],
+          "durations_of_largest": [
+            2101,
+            574,
+            322,
+            369
+          ],
+          "shuffle_read_records": 2000060,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_aqe_skew_join_forced",
+      "attempt": 1,
+      "run": "20261225-084613-5fdd55",
+      "state": "done",
+      "job_seconds": 8.87,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 317,
+          "duration_ms_median": 317,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            317
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 290,
+          "duration_ms_median": 290,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            290
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1032,
+          "duration_ms_median": 904,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            904,
+            901,
+            973,
+            1032
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 145,
+          "duration_ms_median": 145,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            145
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 6,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 12,
+          "failed_tasks": 0,
+          "duration_ms_max": 1591,
+          "duration_ms_median": 461.0,
+          "records_max": 198561,
+          "records_median": 176193.5,
+          "records_sorted": [
+            198561,
+            188963,
+            188555,
+            188387,
+            187989,
+            176273,
+            176114,
+            166796
+          ],
+          "durations_of_largest": [
+            460,
+            486,
+            422,
+            462
+          ],
+          "shuffle_read_records": 2000104,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 10,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 355,
+          "duration_ms_median": 248.0,
+          "records_max": 4499,
+          "records_median": 4392.5,
+          "records_sorted": [
+            4499,
+            4475,
+            4450,
+            4417,
+            4368,
+            4308,
+            4255,
+            4172
+          ],
+          "durations_of_largest": [
+            355,
+            341,
+            340,
+            350
+          ],
+          "shuffle_read_records": 34944,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "broadcast_no_aqe",
+      "attempt": 1,
+      "run": "20261225-084626-03ca6f",
+      "state": "done",
+      "job_seconds": 7.34,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 311,
+          "duration_ms_median": 311,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            311
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 46,
+          "duration_ms_median": 46,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            46
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 563,
+          "duration_ms_median": 563,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            563
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1686,
+          "duration_ms_median": 1196,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1195,
+            1686,
+            1196,
+            1685
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 4,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 553,
+          "duration_ms_median": 346.5,
+          "records_max": 12915,
+          "records_median": 12642.0,
+          "records_sorted": [
+            12915,
+            12905,
+            12680,
+            12654,
+            12630,
+            12515,
+            12320,
+            12180
+          ],
+          "durations_of_largest": [
+            523,
+            551,
+            168,
+            553
+          ],
+          "shuffle_read_records": 100799,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_no_aqe",
+      "attempt": 2,
+      "run": "20261225-084636-799b13",
+      "state": "done",
+      "job_seconds": 8.6,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 346,
+          "duration_ms_median": 346,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            346
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 324,
+          "duration_ms_median": 324,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            324
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 885,
+          "duration_ms_median": 885,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            885
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1346,
+          "duration_ms_median": 1285,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1299,
+            1285,
+            1346,
+            440
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 4,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 2170,
+          "duration_ms_median": 998.0,
+          "records_max": 920646,
+          "records_median": 164974.5,
+          "records_sorted": [
+            920646,
+            198561,
+            176273,
+            176114,
+            153835,
+            132449,
+            132149,
+            110033
+          ],
+          "durations_of_largest": [
+            2170,
+            577,
+            355,
+            372
+          ],
+          "shuffle_read_records": 2000060,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_aqe_skew_join",
+      "attempt": 2,
+      "run": "20261225-084647-383b86",
+      "state": "done",
+      "job_seconds": 8.45,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 320,
+          "duration_ms_median": 320,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            320
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 290,
+          "duration_ms_median": 290,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            290
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 624,
+          "duration_ms_median": 624,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            624
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1047,
+          "duration_ms_median": 953,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            996,
+            953,
+            1047,
+            475
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 6,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 2535,
+          "duration_ms_median": 1131.0,
+          "records_max": 920646,
+          "records_median": 164974.5,
+          "records_sorted": [
+            920646,
+            198561,
+            176273,
+            176114,
+            153835,
+            132449,
+            132149,
+            110033
+          ],
+          "durations_of_largest": [
+            2535,
+            636,
+            468,
+            461
+          ],
+          "shuffle_read_records": 2000060,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_aqe_skew_join_forced",
+      "attempt": 2,
+      "run": "20261225-084659-fc1f2f",
+      "state": "done",
+      "job_seconds": 8.83,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 337,
+          "duration_ms_median": 337,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            337
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 26,
+          "duration_ms_median": 26,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            26
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 798,
+          "duration_ms_median": 798,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            798
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1506,
+          "duration_ms_median": 1109,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1504,
+            1109,
+            1506,
+            400
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 6,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 12,
+          "failed_tasks": 0,
+          "duration_ms_max": 1253,
+          "duration_ms_median": 528.5,
+          "records_max": 198561,
+          "records_median": 176193.5,
+          "records_sorted": [
+            198561,
+            188963,
+            188555,
+            188387,
+            187989,
+            176273,
+            176114,
+            166796
+          ],
+          "durations_of_largest": [
+            367,
+            533,
+            1220,
+            524
+          ],
+          "shuffle_read_records": 2000104,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 10,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 444,
+          "duration_ms_median": 253.5,
+          "records_max": 4499,
+          "records_median": 4392.5,
+          "records_sorted": [
+            4499,
+            4475,
+            4450,
+            4417,
+            4368,
+            4308,
+            4255,
+            4172
+          ],
+          "durations_of_largest": [
+            356,
+            427,
+            444,
+            355
+          ],
+          "shuffle_read_records": 34944,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "broadcast_no_aqe",
+      "attempt": 2,
+      "run": "20261225-084710-0f5028",
+      "state": "done",
+      "job_seconds": 7.67,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 312,
+          "duration_ms_median": 312,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            312
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 31,
+          "duration_ms_median": 31,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            31
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 578,
+          "duration_ms_median": 578,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            578
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1884,
+          "duration_ms_median": 1391,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1868,
+            1391,
+            1884,
+            1367
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 4,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 552,
+          "duration_ms_median": 336.0,
+          "records_max": 12915,
+          "records_median": 12642.0,
+          "records_sorted": [
+            12915,
+            12905,
+            12680,
+            12654,
+            12630,
+            12515,
+            12320,
+            12180
+          ],
+          "durations_of_largest": [
+            552,
+            521,
+            151,
+            525
+          ],
+          "shuffle_read_records": 100799,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_no_aqe",
+      "attempt": 3,
+      "run": "20261225-084721-52edc7",
+      "state": "done",
+      "job_seconds": 8.37,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 337,
+          "duration_ms_median": 337,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            337
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 63,
+          "duration_ms_median": 63,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            63
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1448,
+          "duration_ms_median": 1182,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1448,
+            1182,
+            1446,
+            986
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 135,
+          "duration_ms_median": 135,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            135
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 4,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 2528,
+          "duration_ms_median": 1136.5,
+          "records_max": 920646,
+          "records_median": 164974.5,
+          "records_sorted": [
+            920646,
+            198561,
+            176273,
+            176114,
+            153835,
+            132449,
+            132149,
+            110033
+          ],
+          "durations_of_largest": [
+            2528,
+            705,
+            435,
+            514
+          ],
+          "shuffle_read_records": 2000060,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_aqe_skew_join",
+      "attempt": 3,
+      "run": "20261225-084733-8db4eb",
+      "state": "done",
+      "job_seconds": 8.4,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 313,
+          "duration_ms_median": 313,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            313
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 38,
+          "duration_ms_median": 38,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            38
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1495,
+          "duration_ms_median": 934,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1475,
+            930,
+            1495,
+            934
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 145,
+          "duration_ms_median": 145,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            145
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 6,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 2119,
+          "duration_ms_median": 899.5,
+          "records_max": 920646,
+          "records_median": 164974.5,
+          "records_sorted": [
+            920646,
+            198561,
+            176273,
+            176114,
+            153835,
+            132449,
+            132149,
+            110033
+          ],
+          "durations_of_largest": [
+            2119,
+            437,
+            239,
+            276
+          ],
+          "shuffle_read_records": 2000060,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "sort_merge_aqe_skew_join_forced",
+      "attempt": 3,
+      "run": "20261225-084743-545ead",
+      "state": "done",
+      "job_seconds": 9.28,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 341,
+          "duration_ms_median": 341,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            341
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 58,
+          "duration_ms_median": 58,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            58
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1498,
+          "duration_ms_median": 1071,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1498,
+            1071,
+            1470,
+            1047
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 156,
+          "duration_ms_median": 156,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            156
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "1"
+          ]
+        },
+        {
+          "stage": 6,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 12,
+          "failed_tasks": 0,
+          "duration_ms_max": 1356,
+          "duration_ms_median": 677.0,
+          "records_max": 198561,
+          "records_median": 176193.5,
+          "records_sorted": [
+            198561,
+            188963,
+            188555,
+            188387,
+            187989,
+            176273,
+            176114,
+            166796
+          ],
+          "durations_of_largest": [
+            588,
+            766,
+            1356,
+            570
+          ],
+          "shuffle_read_records": 2000104,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 10,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 438,
+          "duration_ms_median": 248.0,
+          "records_max": 4499,
+          "records_median": 4392.5,
+          "records_sorted": [
+            4499,
+            4475,
+            4450,
+            4417,
+            4368,
+            4308,
+            4255,
+            4172
+          ],
+          "durations_of_largest": [
+            376,
+            435,
+            438,
+            384
+          ],
+          "shuffle_read_records": 34944,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "broadcast_no_aqe",
+      "attempt": 3,
+      "run": "20261225-084755-4df9e1",
+      "state": "done",
+      "job_seconds": 7.48,
+      "equal_to_reference": true,
+      "stages": [
+        {
+          "stage": 0,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 310,
+          "duration_ms_median": 310,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            310
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 1,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 46,
+          "duration_ms_median": 46,
+          "records_max": 0,
+          "records_median": 0,
+          "records_sorted": [
+            0
+          ],
+          "durations_of_largest": [
+            46
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 2,
+          "attempt": 0,
+          "name": "$anonfun$withThreadLocalCaptured$1 at CompletableFuture.java",
+          "tasks": 1,
+          "failed_tasks": 0,
+          "duration_ms_max": 399,
+          "duration_ms_median": 399,
+          "records_max": 60,
+          "records_median": 60,
+          "records_sorted": [
+            60
+          ],
+          "durations_of_largest": [
+            399
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0"
+          ]
+        },
+        {
+          "stage": 3,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 5,
+          "failed_tasks": 0,
+          "duration_ms_max": 1991,
+          "duration_ms_median": 1314,
+          "records_max": 409600,
+          "records_median": 409600,
+          "records_sorted": [
+            409600,
+            409600,
+            409600,
+            409600,
+            361600
+          ],
+          "durations_of_largest": [
+            1314,
+            1991,
+            1306,
+            1989
+          ],
+          "shuffle_read_records": 0,
+          "executors": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "stage": 4,
+          "attempt": 0,
+          "name": "parquet at DirectMethodHandleAccessor.java:103",
+          "tasks": 8,
+          "failed_tasks": 0,
+          "duration_ms_max": 483,
+          "duration_ms_median": 261.5,
+          "records_max": 12915,
+          "records_median": 12642.0,
+          "records_sorted": [
+            12915,
+            12905,
+            12680,
+            12654,
+            12630,
+            12515,
+            12320,
+            12180
+          ],
+          "durations_of_largest": [
+            483,
+            394,
+            138,
+            385
+          ],
+          "shuffle_read_records": 100799,
+          "executors": [
+            "0",
+            "1"
+          ]
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

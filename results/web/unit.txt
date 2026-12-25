@@ -1,0 +1,43 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /Users/daniel/Documents/GitHub/uni/kovtunenko/ev-charging/backend/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/daniel/Documents/GitHub/uni/kovtunenko/ev-charging/backend
+configfile: pyproject.toml
+plugins: typeguard-4.7.0, platformdirs-4.16.0, anyio-4.16.0
+collecting ... collected 33 items
+
+tests/test_web_pricing.py::test_no_float_error PASSED                    [  3%]
+tests/test_web_pricing.py::test_energy_is_power_times_hours PASSED       [  6%]
+tests/test_web_pricing.py::test_rounding_half_up[6-0.018-17] PASSED      [  9%]
+tests/test_web_pricing.py::test_rounding_half_up[1-0.003-3] PASSED       [ 12%]
+tests/test_web_pricing.py::test_rounding_half_up[0-0.000-0] PASSED       [ 15%]
+tests/test_web_pricing.py::test_half_kopiyka_goes_up PASSED              [ 18%]
+tests/test_web_pricing.py::test_empty_or_reversed_interval_costs_nothing PASSED [ 21%]
+tests/test_web_pricing.py::test_session_inside_one_period_has_one_part PASSED [ 24%]
+tests/test_web_pricing.py::test_session_across_the_tariff_boundary_is_split_in_two PASSED [ 27%]
+tests/test_web_pricing.py::test_boundary_moment_belongs_to_the_new_period PASSED [ 30%]
+tests/test_web_pricing.py::test_session_across_midnight_stays_in_the_night_tariff PASSED [ 33%]
+tests/test_web_pricing.py::test_sum_of_parts_is_the_total PASSED         [ 36%]
+tests/test_web_pricing.py::test_autumn_shift_night_has_25_hours PASSED   [ 39%]
+tests/test_web_pricing.py::test_spring_shift_night_has_23_hours PASSED   [ 42%]
+tests/test_web_pricing.py::test_the_same_moment_in_utc_and_local_gives_the_same_cost PASSED [ 45%]
+tests/test_web_pricing.py::test_breakdown_shows_moments_in_the_station_zone PASSED [ 48%]
+tests/test_web_pricing.py::test_tariff_must_cover_the_day[periods0] PASSED [ 51%]
+tests/test_web_pricing.py::test_tariff_must_cover_the_day[periods1] PASSED [ 54%]
+tests/test_web_pricing.py::test_tariff_must_cover_the_day[periods2] PASSED [ 57%]
+tests/test_web_pricing.py::test_tariff_must_cover_the_day[periods3] PASSED [ 60%]
+tests/test_web_pricing.py::test_tariff_must_cover_the_day[periods4] PASSED [ 63%]
+tests/test_web_pricing.py::test_default_backfill_period_equals_the_flat_price PASSED [ 66%]
+tests/test_web_rules.py::test_can_start_until_the_last_microsecond PASSED [ 69%]
+tests/test_web_rules.py::test_cannot_start_exactly_at_expires_at PASSED  [ 72%]
+tests/test_web_rules.py::test_same_moment_in_another_offset_is_compared_as_a_moment PASSED [ 75%]
+tests/test_web_rules.py::test_only_a_held_session_can_start[charging] PASSED [ 78%]
+tests/test_web_rules.py::test_only_a_held_session_can_start[finished] PASSED [ 81%]
+tests/test_web_rules.py::test_only_a_held_session_can_start[expired] PASSED [ 84%]
+tests/test_web_rules.py::test_only_a_held_session_can_start[cancelled] PASSED [ 87%]
+tests/test_web_rules.py::test_transitions_follow_the_diagram PASSED      [ 90%]
+tests/test_web_rules.py::test_fingerprint_ignores_key_order_and_spaces PASSED [ 93%]
+tests/test_web_rules.py::test_cursor_round_trip_and_damage PASSED        [ 96%]
+tests/test_web_rules.py::test_traceparent_is_validated PASSED            [100%]
+
+============================== 33 passed in 0.02s ==============================

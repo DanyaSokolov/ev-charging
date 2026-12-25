@@ -1,0 +1,187 @@
+{
+  "recorded_at": "2026-12-25T09:02:28+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      2.33,
+      3.09,
+      3.4
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О6.2",
+    "О6.3"
+  ],
+  "fencing": true,
+  "station": "st-balance",
+  "old_owner": {
+    "name": "coordinator-a",
+    "generation": 2
+  },
+  "new_owner": {
+    "name": "coordinator-b",
+    "generation": 4
+  },
+  "paused_after_write": {
+    "seq": 29,
+    "op_id": "coordinator-a-g2-plan2-to-p3-decrease-p2",
+    "limit_kw": 40,
+    "station_sum_after": 160
+  },
+  "new_owner_wrote_after_s": 6.15,
+  "paused_for_s": 7.24,
+  "lease_ttl_s": 5,
+  "old_owner_writes_after_new_registration": [
+    {
+      "seq": 32,
+      "op_id": "coordinator-a-g2-plan2-to-p3-increase-p3",
+      "generation": 2,
+      "accepted": false,
+      "reason": "stale-generation",
+      "current_generation": 4,
+      "station_sum_after": null
+    }
+  ],
+  "history_around": [
+    {
+      "seq": 26,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 2,
+      "post_id": "p3",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 180
+    },
+    {
+      "seq": 27,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 2,
+      "post_id": "p4",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 170
+    },
+    {
+      "seq": 28,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 2,
+      "post_id": "p2",
+      "limit_kw": 80,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 200
+    },
+    {
+      "seq": 29,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 2,
+      "post_id": "p2",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 160
+    },
+    {
+      "seq": 30,
+      "kind": "register",
+      "owner": "coordinator-b",
+      "generation": 4,
+      "post_id": null,
+      "limit_kw": null,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": null
+    },
+    {
+      "seq": 31,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 4,
+      "post_id": "p4",
+      "limit_kw": 80,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 200
+    },
+    {
+      "seq": 32,
+      "kind": "write",
+      "owner": "coordinator-a",
+      "generation": 2,
+      "post_id": "p3",
+      "limit_kw": 80,
+      "accepted": false,
+      "reason": "stale-generation",
+      "station_sum_after": null
+    },
+    {
+      "seq": 33,
+      "kind": "write",
+      "owner": "coordinator-b",
+      "generation": 4,
+      "post_id": "p4",
+      "limit_kw": 40,
+      "accepted": true,
+      "reason": null,
+      "station_sum_after": 160
+    }
+  ],
+  "history_check": {
+    "station_id": "st-balance",
+    "records": 10,
+    "writes": 8,
+    "accepted_writes": 7,
+    "rejected_writes": 1,
+    "registered_generations": [
+      2,
+      4
+    ],
+    "max_station_sum": 200,
+    "invariant_ok": true,
+    "no_stale_accepted": true,
+    "over_limit": [],
+    "stale_accepted": [],
+    "ok": true
+  },
+  "posts_after": {
+    "station_id": "st-balance",
+    "limit_kw": 200,
+    "posts": [
+      {
+        "post_id": "p1",
+        "limit_kw": 40
+      },
+      {
+        "post_id": "p2",
+        "limit_kw": 40
+      },
+      {
+        "post_id": "p3",
+        "limit_kw": 40
+      },
+      {
+        "post_id": "p4",
+        "limit_kw": 40
+      }
+    ],
+    "posts_sum_kw": 160,
+    "invariant_ok": true
+  },
+  "old_owner_log": [
+    "{\"time\": \"2026-12-25T09:02:22.778+00:00\", \"instance\": \"coordinator-a\", \"event\": \"role.lost\", \"generation\": 2, \"reason\": \"lease expired or etcd unreachable\"}",
+    "{\"time\": \"2026-12-25T09:02:22.780+00:00\", \"instance\": \"coordinator-a\", \"event\": \"write.rejected\", \"op_id\": \"coordinator-a-g2-plan2-to-p3-increase-p3\", \"post\": \"p3\", \"limit_kw\": 80, \"status\": 409, \"reason\": \"stale-generation\"}",
+    "{\"time\": \"2026-12-25T09:02:22.780+00:00\", \"instance\": \"coordinator-a\", \"event\": \"role.fenced\", \"generation\": 2, \"note\": \"the resource rejected the write; stepping down\"}"
+  ],
+  "ok": true
+}

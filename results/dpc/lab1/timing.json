@@ -1,0 +1,115 @@
+{
+  "recorded_at": "2026-12-25T09:03:51+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      2.48,
+      2.96,
+      3.31
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О1.5",
+    "Д1.2"
+  ],
+  "parameters": {
+    "requests": 120,
+    "rate_per_s": 6,
+    "workers": 4,
+    "queue_capacity": 50
+  },
+  "load": {
+    "http_statuses": {
+      "202": 120,
+      "200": 1257
+    },
+    "scenarios": {
+      "passed": 120
+    },
+    "elapsed_seconds": 20.825940541999444,
+    "files": "results/dpc/lab1/timing-load"
+  },
+  "http_answer_of_post_ms": {
+    "n": 120,
+    "p50": 4.5,
+    "p95": 8.3,
+    "p99": 16.5
+  },
+  "queue_wait_ms": {
+    "n": 120,
+    "p50": 1.6,
+    "p95": 36.4,
+    "p99": 81.8
+  },
+  "processing_ms": {
+    "n": 120,
+    "p50": 514.3,
+    "p95": 760.5,
+    "p99": 800.6
+  },
+  "accept_to_final_ms": {
+    "n": 120,
+    "p50": 528.8,
+    "p95": 762.1,
+    "p99": 802.6
+  },
+  "delivery_wait_ms": {
+    "n": 120,
+    "p50": 28.8,
+    "p95": 55.5,
+    "p99": 62.7
+  },
+  "order_ok_all": true,
+  "server_metrics": {
+    "queue_length": 0,
+    "processing": 0,
+    "rejected": 0,
+    "accepted": 120,
+    "finished": 120,
+    "order_violations": 0,
+    "domain_ms": {
+      "queue_wait": {
+        "n": 120,
+        "p50": 1.6,
+        "p95": 36.4,
+        "p99": 81.8
+      },
+      "processing": {
+        "n": 120,
+        "p50": 514.3,
+        "p95": 760.5,
+        "p99": 800.6
+      },
+      "accept_to_final": {
+        "n": 120,
+        "p50": 528.8,
+        "p95": 762.1,
+        "p99": 802.6
+      },
+      "delivery_wait": {
+        "n": 120,
+        "p50": 28.8,
+        "p95": 55.5,
+        "p99": 62.7
+      }
+    },
+    "http_latency_ms": {
+      "p50": 1.0,
+      "p95": 3.0,
+      "p99": 4.3
+    }
+  },
+  "littles_law": {
+    "arrival_rate_per_s": 5.762,
+    "mean_time_in_system_s": 0.522,
+    "lambda_times_w": 3.006,
+    "mean_number_in_system_sampled": 2.948,
+    "samples": 194
+  },
+  "ok": true
+}

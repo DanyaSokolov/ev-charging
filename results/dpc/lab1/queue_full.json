@@ -1,0 +1,72 @@
+{
+  "recorded_at": "2026-12-25T08:38:43+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      3.06,
+      3.01,
+      3.7
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "items": [
+    "О1.2",
+    "О1.3"
+  ],
+  "parameters": {
+    "queue_capacity": 50,
+    "workers": 4,
+    "clients": 16,
+    "offered_rate_per_s": 200,
+    "duration_s": 20,
+    "station": "st-highway"
+  },
+  "load": {
+    "http_statuses": {
+      "202": 216,
+      "429": 3012
+    },
+    "scenarios": {
+      "passed": 3228
+    },
+    "skipped_starts": 0,
+    "files": "results/dpc/lab1/queue_full-load"
+  },
+  "accepted": 216,
+  "refused_429": 3012,
+  "refusals_without_retry_after": 0,
+  "post_429_ms": {
+    "n": 3012,
+    "p50": 1.1,
+    "p95": 2.1,
+    "p99": 6.0
+  },
+  "post_202_ms": {
+    "n": 216,
+    "p50": 1.7,
+    "p95": 3.8,
+    "p99": 6.7
+  },
+  "queue_length_max_seen": 50,
+  "share_of_samples_queue_full": 0.974,
+  "processing_max_seen": 4,
+  "health": {
+    "samples": 370,
+    "failed": 0,
+    "p50_ms": 1.06,
+    "p95_ms": 2.04,
+    "p99_ms": 2.77,
+    "max_ms": 4.4,
+    "p95_limit_ms": 100
+  },
+  "final_states_of_accepted": {
+    "done": 216
+  },
+  "accepted_without_final_state": 0,
+  "server_rejected_counter_delta": 3012,
+  "ok": true
+}

@@ -1,0 +1,56 @@
+{
+  "recorded_at": "2026-12-25T08:39:17+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      2.98,
+      3.0,
+      3.67
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "Д1.4",
+  "accepted_before_signal": 54,
+  "post_statuses_before_signal": {
+    "202": 54
+  },
+  "queue_length_at_signal": 50,
+  "processing_at_signal": 4,
+  "post_statuses_during_shutdown": {
+    "503": 55,
+    "0": 4
+  },
+  "status_0_means": "no answer: the listener is already closed after the drain",
+  "requests_accepted_during_shutdown": 0,
+  "stop_took_s": 6.8,
+  "final_states_of_accepted": {
+    "done": 54
+  },
+  "log": [
+    {
+      "time": "2026-12-25T08:39:08.696+00:00",
+      "instance": "api",
+      "event": "shutdown.signal",
+      "queue_length": 50,
+      "processing": 4
+    },
+    {
+      "time": "2026-12-25T08:39:14.940+00:00",
+      "instance": "api",
+      "event": "shutdown.drained",
+      "accepted": 510,
+      "finished": 510,
+      "rejected": 3012
+    },
+    {
+      "time": "2026-12-25T08:39:15.113+00:00",
+      "instance": "api",
+      "event": "api.stopped"
+    }
+  ],
+  "ok": true
+}

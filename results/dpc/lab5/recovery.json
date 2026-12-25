@@ -1,0 +1,217 @@
+{
+  "recorded_at": "2026-12-25T09:00:37+00:00",
+  "api_url": "http://localhost:8200",
+  "environment": {
+    "host": "Darwin arm64",
+    "host_cpus": 10,
+    "host_load_avg_1m_5m_15m": [
+      4.34,
+      3.54,
+      3.58
+    ],
+    "docker_cpus": 4,
+    "docker_mem_gib": 5.77,
+    "docker": "29.5.2"
+  },
+  "item": "О5.4",
+  "parameters": {
+    "watermark_minutes": 2,
+    "checkpoint": "/data/checkpoints/stream (volume data)",
+    "sink": "upsert by (station_id, window_start)"
+  },
+  "kill_in_the_middle": {
+    "sent_before_kill": {
+      "file": "normal.part1.jsonl",
+      "pace_ms": 60,
+      "seconds": 9.1,
+      "result": "queued 135; acknowledged 135; pending 0; errors 0"
+    },
+    "windows_before_kill": 36,
+    "batches_before_kill": 11,
+    "sent_while_down": {
+      "file": "normal.part2.jsonl",
+      "pace_ms": 20,
+      "seconds": 3.6,
+      "result": "queued 136; acknowledged 136; pending 0; errors 0"
+    },
+    "micro_batches": [
+      {
+        "batch_id": "0",
+        "input_rows": "0",
+        "watermark": "1970-01-01 00:00:00+00",
+        "max_event": "",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "1",
+        "input_rows": "9",
+        "watermark": "1970-01-01 00:00:00+00",
+        "max_event": "2026-12-01 10:00:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "2",
+        "input_rows": "15",
+        "watermark": "2026-12-01 09:58:00+00",
+        "max_event": "2026-12-01 10:02:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "3",
+        "input_rows": "16",
+        "watermark": "2026-12-01 10:00:00+00",
+        "max_event": "2026-12-01 10:04:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "4",
+        "input_rows": "15",
+        "watermark": "2026-12-01 10:02:00+00",
+        "max_event": "2026-12-01 10:06:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "5",
+        "input_rows": "15",
+        "watermark": "2026-12-01 10:04:00+00",
+        "max_event": "2026-12-01 10:07:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "6",
+        "input_rows": "15",
+        "watermark": "2026-12-01 10:05:00+00",
+        "max_event": "2026-12-01 10:09:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "7",
+        "input_rows": "15",
+        "watermark": "2026-12-01 10:07:00+00",
+        "max_event": "2026-12-01 10:11:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "8",
+        "input_rows": "16",
+        "watermark": "2026-12-01 10:09:00+00",
+        "max_event": "2026-12-01 10:12:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "9",
+        "input_rows": "15",
+        "watermark": "2026-12-01 10:10:00+00",
+        "max_event": "2026-12-01 10:14:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "10",
+        "input_rows": "4",
+        "watermark": "2026-12-01 10:12:00+00",
+        "max_event": "2026-12-01 10:14:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "11",
+        "input_rows": "136",
+        "watermark": "2026-12-01 10:12:00+00",
+        "max_event": "2026-12-01 11:00:00+00",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      },
+      {
+        "batch_id": "12",
+        "input_rows": "0",
+        "watermark": "2026-12-01 10:58:00+00",
+        "max_event": "",
+        "dropped_late": "0",
+        "dropped_dupes": "0"
+      }
+    ],
+    "panel_vs_run_without_failure": {
+      "left_windows": 102,
+      "right_windows": 102,
+      "only_left": 0,
+      "only_right": 0,
+      "different_values": 0,
+      "examples": [],
+      "equal": true
+    },
+    "rows": 102,
+    "distinct_keys": 102,
+    "rows_written_twice": 0,
+    "rows_written_more_than_twice": 0,
+    "progress": {
+      "run_id": "recovery-kill",
+      "batches": 13,
+      "input_rows": 271,
+      "watermark": "2026-12-01T10:58:00.000Z",
+      "max_event": "2026-12-01T11:00:00.000Z",
+      "dropped_late": 0,
+      "dropped_duplicates": 0
+    }
+  },
+  "fault_after_sink_before_commit": {
+    "sent": {
+      "file": "normal.jsonl",
+      "pace_ms": 60,
+      "seconds": 17.9,
+      "result": "queued 271; acknowledged 271; pending 0; errors 0"
+    },
+    "log": [
+      {
+        "time": "2026-12-25T09:00:12.429+00:00",
+        "instance": "stream",
+        "event": "fault.hit",
+        "place": "stream_after_sink_before_commit"
+      },
+      {
+        "time": "2026-12-25T09:00:16.174+00:00",
+        "instance": "stream",
+        "event": "stream.starting",
+        "checkpoint": "/data/checkpoints/stream",
+        "watermark": "2 minutes",
+        "dedup": true,
+        "run": "recovery-fault"
+      }
+    ],
+    "replayed_batch_ids": [
+      3
+    ],
+    "panel_vs_run_without_failure": {
+      "left_windows": 102,
+      "right_windows": 102,
+      "only_left": 0,
+      "only_right": 0,
+      "different_values": 0,
+      "examples": [],
+      "equal": true
+    },
+    "rows": 102,
+    "distinct_keys": 102,
+    "rows_written_twice": 3,
+    "rows_written_more_than_twice": 0,
+    "progress": {
+      "run_id": "recovery-fault",
+      "batches": 15,
+      "input_rows": 271,
+      "watermark": "2026-12-01T10:58:00.000Z",
+      "max_event": "2026-12-01T11:00:00.000Z",
+      "dropped_late": 0,
+      "dropped_duplicates": 0
+    }
+  },
+  "ok": true
+}
