@@ -97,7 +97,7 @@
 cp .env.example .env                              # порти; змініть, якщо зайняті
 docker compose --profile web up -d --build        # Web + api DPC (спільний сценарій)
 docker compose --profile dpc up -d --build        # DPC ЛР1–2: лише api
-docker compose --profile ray up -d                # + кластер Ray (ЛР3)
+EXECUTION=ray docker compose --profile ray up -d  # + кластер Ray (ЛР3); api виконує запуски через Ray
 docker compose --profile spark up -d              # + Spark і spark-runner (ЛР4)
 docker compose --profile stream up -d             # + Kafka і потокова задача (ЛР5)
 docker compose --profile coord up -d              # + etcd і два координатори (ЛР6)
@@ -105,7 +105,8 @@ docker compose --profile all down                 # зупинити; томи �
 ```
 
 Міграції застосовує сервіс `migrate` під час запуску. Профілі вмикають по одному: повний стенд
-потребує близько 10 ГБ пам'яті.
+потребує близько 10 ГБ пам'яті. Каталог проєкту має бути доступний Docker для монтування
+(colima монтує лише домашній каталог; із `/tmp` чи `/private` сервіс `migrate` не знайде файлів).
 
 Користувачі: `driver1` / `driver1-pass`, `driver2` / `driver2-pass`, `operator` / `operator-pass`
 (staff). Службовий токен DPC — `API_TOKEN` (`dev-token`).
@@ -113,8 +114,12 @@ docker compose --profile all down                 # зупинити; томи �
 ```sh
 python3 -m http.server 8081 --directory client    # вебклієнт: http://localhost:8081
 node client/cli.mjs main                          # консольний клієнт Web
-python client/platform_cli.py start st-highway 22 # консольний клієнт DPC
+uv run --no-project --python 3.14 python client/platform_cli.py start st-highway 22  # клієнт DPC
 ```
+
+`platform_cli.py` потребує Python 3.10 або новішого, тому запускається через `uv`. Якщо
+`NGINX_PORT` змінено, консольному клієнту Web потрібна адреса:
+`EV_API=http://localhost:<порт> node client/cli.mjs main`; у браузері — рядок із `client/index.html`.
 
 Образи двох версій для ЛР6 Web збираються з тегів git:
 
@@ -122,7 +127,8 @@ python client/platform_cli.py start st-highway 22 # консольний клі�
 for t in v1 v2; do git archive $t backend | tar -x -C /tmp/ev-$t && docker build -t ev-charging-joint:$t /tmp/ev-$t/backend; done
 ```
 
-(каталоги `/tmp/ev-v1`, `/tmp/ev-v2` створіть заздалегідь).
+(каталоги `/tmp/ev-v1`, `/tmp/ev-v2` створіть заздалегідь: `mkdir -p /tmp/ev-v1 /tmp/ev-v2`). Потрібен клон
+git із тегами `v1` і `v2`; в архіві без `.git` тегів немає.
 
 ## 6. Лабораторні роботи
 
@@ -261,7 +267,11 @@ for t in v1 v2; do git archive $t backend | tar -x -C /tmp/ev-$t && docker build
 | Модульні тести | `cd backend && uv run pytest -q` | 64 пройдено, 5 пропущено (тести DPC з базою потребують `DATABASE_URL`) |
 
 Вимірювання виконано на одному вузлі: colima, 4 vCPU, 5,8 ГБ. Повний стенд одночасно не
-запускався, тому `check_all.py` виконано окремо для кожного профілю.
+запускався, тому `check_all.py` виконано окремо для кожного профілю
+(`--out check_all-<профіль>.txt`). Пункт, сервіс якого не готовий, позначається SKIP, тому перед
+перевіркою: профіль `ray` запускають з `EXECUTION=ray` (О3.2); у профілі `spark` спершу
+`uv run --no-project --python 3.14 python experiments/dpc/lab4.py data` — набори даних у том `data`
+(О4.3); у профілі `stream` — `... experiments/dpc/lab5.py base` — події в Kafka (О5.5).
 
 ## 8. Межі гарантій і керовані відмови
 
